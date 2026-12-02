@@ -2,9 +2,11 @@ package com.example.laundryslot.ui
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.content.Context
 import android.location.Geocoder
 import android.os.Build
 import android.util.Log
+import android.view.MotionEvent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -20,11 +22,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material.icons.filled.Warning
@@ -49,65 +53,97 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.isGranted
 import com.google.accompanist.permissions.rememberPermissionState
 import com.google.accompanist.permissions.shouldShowRationale
 import com.google.android.gms.location.LocationServices
+import org.osmdroid.config.Configuration
+import org.osmdroid.tileprovider.tilesource.OnlineTileSourceBase
+import org.osmdroid.util.GeoPoint
+import org.osmdroid.util.MapTileIndex
+import org.osmdroid.views.MapView
+import org.osmdroid.views.overlay.Marker
+import java.io.File
 import java.util.Locale
 
 private const val TAG = "LocationScreen"
 
-// Fixed hostel coordinates (latitude, longitude)
-private const val HOSTEL_LAT = 28.6139
-private const val HOSTEL_LNG = 77.2090
+private const val HOSTEL_LAT = 31.2554
+private const val HOSTEL_LNG = 75.7058
 
-/**
- * Unit V: Location Screen — demonstrates all required concepts WITHOUT Google Maps.
- *
- * Concepts covered:
- * ✅ Runtime location permissions (Accompanist)
- * ✅ Fused Location Provider Client
- * ✅ Basic location updates (lastLocation)
- * ✅ Reverse Geocoding (Geocoder — lat/lng → human address)
- * ✅ Distance calculation (Haversine formula)
- * ✅ Location-aware UI
- * ✅ DisposableEffect for cleanup
- * ✅ LaunchedEffect for location fetch
- *
- * No Google Maps API key needed — ZERO cost.
- */
+private val LPU_TILE_SOURCE = object : OnlineTileSourceBase(
+    "Esri_World_Street_Map",
+    0,
+    19,
+    256,
+    ".jpg",
+    arrayOf("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/"),
+    "Tiles © Esri"
+) {
+    override fun getTileURLString(pMapTileIndex: Long): String {
+        val z = MapTileIndex.getZoom(pMapTileIndex)
+        val y = MapTileIndex.getY(pMapTileIndex)
+        val x = MapTileIndex.getX(pMapTileIndex)
+        return "$baseUrl$z/$y/$x"
+    }
+}
+
 @OptIn(ExperimentalPermissionsApi::class)
-@SuppressLint("MissingPermission")
+@SuppressLint("MissingPermission", "ClickableViewAccessibility")
 @Composable
 fun LocationScreen() {
     val context = LocalContext.current
 
-    var currentAddress  by remember { mutableStateOf("Fetching your location...") }
-    var currentLat      by remember { mutableStateOf<Double?>(null) }
-    var currentLng      by remember { mutableStateOf<Double?>(null) }
+    var currentAddress   by remember { mutableStateOf("Fetching your location...") }
+    var currentLat       by remember { mutableStateOf<Double?>(null) }
+    var currentLng       by remember { mutableStateOf<Double?>(null) }
     var distanceToHostel by remember { mutableStateOf<String?>(null) }
-    var locationStatus  by remember { mutableStateOf("Waiting for permission...") }
-    var isVisible       by remember { mutableStateOf(false) }
+    var locationStatus   by remember { mutableStateOf("Waiting for permission...") }
+    var isVisible        by remember { mutableStateOf(false) }
+
+    val mapView = remember {
+        val osmConfig = Configuration.getInstance()
+        osmConfig.load(
+            context,
+            context.getSharedPreferences("osmdroid", Context.MODE_PRIVATE)
+        )
+        osmConfig.userAgentValue = "LaundrySlotLPU/1.0"
+        osmConfig.osmdroidBasePath = File(context.cacheDir, "osmdroid")
+        osmConfig.osmdroidTileCache = File(osmConfig.osmdroidBasePath, "tiles")
+
+        MapView(context).apply {
+            setTileSource(LPU_TILE_SOURCE)
+            setMultiTouchControls(true)
+            controller.setZoom(16.0)
+            controller.setCenter(GeoPoint(HOSTEL_LAT, HOSTEL_LNG))
+
+            setOnTouchListener { view, event ->
+                when (event.action) {
+                    MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE ->
+                        view.parent?.requestDisallowInterceptTouchEvent(true)
+                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL ->
+                        view.parent?.requestDisallowInterceptTouchEvent(false)
+                }
+                false
+            }
+        }
+    }
 
     val fusedLocationClient = remember {
         LocationServices.getFusedLocationProviderClient(context)
     }
 
-    // Unit V: Runtime permission state
     val locationPermission = rememberPermissionState(Manifest.permission.ACCESS_FINE_LOCATION)
 
-    // Unit I: LaunchedEffect — run when permission status changes
     LaunchedEffect(locationPermission.status.isGranted) {
         isVisible = true
         if (locationPermission.status.isGranted) {
             locationStatus = "Getting location..."
             Log.d(TAG, "Permission granted — fetching location")
 
-            // Unit V: Fused Location Provider
             fusedLocationClient.lastLocation
                 .addOnSuccessListener { location ->
                     if (location != null) {
@@ -115,7 +151,6 @@ fun LocationScreen() {
                         currentLng = location.longitude
                         Log.d(TAG, "Location: ${location.latitude}, ${location.longitude}")
 
-                        // Unit V: Reverse Geocoding — lat/lng → readable address
                         try {
                             val geocoder = Geocoder(context, Locale.getDefault())
                             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -134,7 +169,6 @@ fun LocationScreen() {
                             currentAddress = "Could not resolve address"
                         }
 
-                        // Distance calculation using Haversine formula
                         val distanceKm = haversineDistance(
                             lat1 = location.latitude, lng1 = location.longitude,
                             lat2 = HOSTEL_LAT,         lng2 = HOSTEL_LNG
@@ -159,12 +193,13 @@ fun LocationScreen() {
         }
     }
 
-    // Unit I: DisposableEffect — demonstrates lifecycle-aware cleanup
-    DisposableEffect(Unit) {
-        Log.d(TAG, "LocationScreen: entered composition")
+    DisposableEffect(mapView) {
+        mapView.onResume()
+        Log.d(TAG, "LocationScreen: MapView resumed")
         onDispose {
-            // In a real app: stop location updates here
-            Log.d(TAG, "LocationScreen: left composition — stopping location updates")
+            mapView.onPause()
+            mapView.onDetach()
+            Log.d(TAG, "LocationScreen: MapView paused & detached")
         }
     }
 
@@ -174,7 +209,7 @@ fun LocationScreen() {
             .verticalScroll(rememberScrollState())
             .padding(16.dp)
     ) {
-        // ─── Header ───────────────────────────────────────────────────────────
+
         AnimatedVisibility(
             visible = isVisible,
             enter   = fadeIn(tween(400)) + slideInVertically(tween(400)) { -30 }
@@ -186,7 +221,7 @@ fun LocationScreen() {
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text  = "Find your laundry room",
+                    text  = "Interactive OpenStreetMap (Free, No API Key)",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -196,10 +231,8 @@ fun LocationScreen() {
         Spacer(Modifier.height(16.dp))
 
         when {
-            // ─── Permission Granted ────────────────────────────────────────────
             locationPermission.status.isGranted -> {
 
-                // Current location card
                 AnimatedVisibility(
                     visible = isVisible,
                     enter   = fadeIn(tween(500)) + slideInVertically(tween(500)) { 40 }
@@ -252,10 +285,10 @@ fun LocationScreen() {
                                     )
                                 ) {
                                     Text(
-                                        text     = "🏠 $dist",
-                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                                        style    = MaterialTheme.typography.labelSmall,
-                                        color    = MaterialTheme.colorScheme.onPrimary,
+                                        text       = "🏠 $dist",
+                                        modifier   = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                        style      = MaterialTheme.typography.labelSmall,
+                                        color      = MaterialTheme.colorScheme.onPrimary,
                                         fontWeight = FontWeight.SemiBold
                                     )
                                 }
@@ -266,7 +299,6 @@ fun LocationScreen() {
 
                 Spacer(Modifier.height(16.dp))
 
-                // Mini map placeholder (coordinate grid)
                 AnimatedVisibility(
                     visible = isVisible,
                     enter   = fadeIn(tween(700))
@@ -276,53 +308,73 @@ fun LocationScreen() {
                         shape     = MaterialTheme.shapes.large,
                         elevation = CardDefaults.cardElevation(2.dp)
                     ) {
-                        Column(modifier = Modifier.padding(16.dp)) {
+                        Column(modifier = Modifier.padding(14.dp)) {
                             Text(
-                                text       = "📍 Map View",
+                                text       = "🗺️ Live Map (OpenStreetMap)",
                                 style      = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold
                             )
                             Spacer(Modifier.height(10.dp))
 
-                            // Static visual map representation
-                            Box(
+                            AndroidView(
+                                factory = { mapView },
+                                update  = { map ->
+                                    map.overlays.clear()
+
+                                    val hostelMarker = Marker(map).apply {
+                                        position = GeoPoint(HOSTEL_LAT, HOSTEL_LNG)
+                                        setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
+                                        title   = "LPU Boys Hostel 1 (BH-1)"
+                                        snippet = "Laundry Room: Ground Floor, BH-1, LPU Phagwara"
+                                    }
+                                    map.overlays.add(hostelMarker)
+
+                                    if (currentLat != null && currentLng != null) {
+                                        val userMarker = Marker(map).apply {
+                                            position = GeoPoint(currentLat!!, currentLng!!)
+                                            setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
+                                            title   = "You are here"
+                                            snippet = currentAddress
+                                        }
+                                        map.overlays.add(userMarker)
+                                    }
+
+                                    map.invalidate()
+                                },
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(180.dp)
+                                    .height(300.dp)
                                     .clip(MaterialTheme.shapes.medium)
-                                    .background(Color(0xFFE8F4FD)),
-                                contentAlignment = Alignment.Center
+                            )
+
+                            Spacer(Modifier.height(10.dp))
+
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
-                                Column(
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                OutlinedButton(
+                                    onClick = {
+                                        mapView.controller.animateTo(GeoPoint(HOSTEL_LAT, HOSTEL_LNG), 16.5, 600L)
+                                    },
+                                    modifier = Modifier.weight(1f)
                                 ) {
-                                    Icon(
-                                        imageVector        = Icons.Filled.LocationOn,
-                                        contentDescription = null,
-                                        tint               = MaterialTheme.colorScheme.primary,
-                                        modifier           = Modifier.size(48.dp)
-                                    )
-                                    Text(
-                                        text       = "Sunrise Boys Hostel",
-                                        style      = MaterialTheme.typography.titleSmall,
-                                        fontWeight = FontWeight.Bold,
-                                        color      = MaterialTheme.colorScheme.primary
-                                    )
-                                    Text(
-                                        text      = "Lat: $HOSTEL_LAT  •  Lng: $HOSTEL_LNG",
-                                        style     = MaterialTheme.typography.labelSmall,
-                                        color     = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        textAlign = TextAlign.Center
-                                    )
-                                    if (currentLat != null) {
-                                        Text(
-                                            text  = distanceToHostel ?: "",
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = Color(0xFF2E7D32),
-                                            fontWeight = FontWeight.Bold
-                                        )
-                                    }
+                                    Icon(Icons.Filled.Home, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Spacer(Modifier.width(6.dp))
+                                    Text("Hostel Pin")
+                                }
+                                OutlinedButton(
+                                    onClick = {
+                                        if (currentLat != null && currentLng != null) {
+                                            mapView.controller.animateTo(GeoPoint(currentLat!!, currentLng!!), 16.5, 600L)
+                                        }
+                                    },
+                                    enabled  = currentLat != null && currentLng != null,
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Icon(Icons.Filled.MyLocation, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Spacer(Modifier.width(6.dp))
+                                    Text("My Location")
                                 }
                             }
                         }
@@ -332,30 +384,27 @@ fun LocationScreen() {
                 Spacer(Modifier.height(16.dp))
             }
 
-            // ─── Show Rationale (denied once) ─────────────────────────────────
             locationPermission.status.shouldShowRationale -> {
                 PermissionCard(
-                    title   = "Location Permission Needed",
-                    message = "This screen uses your location to show how far you are from the hostel laundry room. No data is stored or shared.",
+                    title       = "Location Permission Needed",
+                    message     = "This screen uses your location to show how far you are from the hostel laundry room. No data is stored or shared.",
                     buttonLabel = "Grant Permission",
-                    isError = false,
+                    isError     = false,
                     onRequest   = { locationPermission.launchPermissionRequest() }
                 )
             }
 
-            // ─── Not yet asked ─────────────────────────────────────────────────
             else -> {
                 PermissionCard(
-                    title   = "Enable Location",
-                    message = "Tap below to allow location access. This is used to calculate your distance to the hostel's laundry room.",
+                    title       = "Enable Location",
+                    message     = "Tap below to allow location access. This shows your live pin on OpenStreetMap and calculates distance to the hostel laundry room.",
                     buttonLabel = "Allow Location",
-                    isError = false,
+                    isError     = false,
                     onRequest   = { locationPermission.launchPermissionRequest() }
                 )
             }
         }
 
-        // ─── Hostel & Laundry Room Info ────────────────────────────────────────
         AnimatedVisibility(
             visible = isVisible,
             enter   = fadeIn(tween(900)) + slideInVertically(tween(900)) { 50 }
@@ -374,9 +423,10 @@ fun LocationScreen() {
                     Spacer(Modifier.height(12.dp))
 
                     val details = listOf(
-                        "Hostel Name"      to "Sunrise Boys Hostel",
-                        "Laundry Room A"   to "Ground Floor, Block A — Machines 1 & 2",
-                        "Laundry Room B"   to "First Floor, Block C — Machines 3 & 4",
+                        "Hostel Name"      to "LPU Boys Hostel 1 (BH-1)",
+                        "University"       to "Lovely Professional University, Phagwara, Punjab",
+                        "Laundry Room A"   to "Ground Floor, BH-1 Wing A — Machines 1 & 2",
+                        "Laundry Room B"   to "First Floor, BH-1 Wing C — Machines 3 & 4",
                         "Coordinates"      to "$HOSTEL_LAT°N, $HOSTEL_LNG°E",
                         "Open Hours"       to "6:00 AM – 9:00 PM (Daily)",
                         "Warden Contact"   to "+91 98765 43210",
@@ -418,7 +468,6 @@ fun LocationScreen() {
 
         Spacer(Modifier.height(16.dp))
 
-        // ─── Location Status Footer ────────────────────────────────────────────
         if (locationPermission.status.isGranted) {
             AnimatedVisibility(visible = isVisible, enter = fadeIn(tween(1000))) {
                 Card(
@@ -497,11 +546,6 @@ private fun PermissionCard(
     Spacer(Modifier.height(16.dp))
 }
 
-/**
- * Unit V: Haversine formula — calculates straight-line distance
- * between two GPS coordinates in kilometers.
- * Used to show "X km from hostel" without any Maps API.
- */
 fun haversineDistance(lat1: Double, lng1: Double, lat2: Double, lng2: Double): Double {
     val earthRadiusKm = 6371.0
     val dLat = Math.toRadians(lat2 - lat1)

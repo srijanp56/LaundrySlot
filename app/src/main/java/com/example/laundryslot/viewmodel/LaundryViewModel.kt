@@ -12,6 +12,8 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.CreationExtras
 import com.example.laundryslot.data.Booking
 import com.example.laundryslot.data.BookingStatus
+import com.example.laundryslot.data.CloudUserProfile
+import com.example.laundryslot.data.FirebaseManager
 import com.example.laundryslot.data.LaundryDatabase
 import com.example.laundryslot.data.LaundryRepository
 import com.example.laundryslot.data.Machine
@@ -25,6 +27,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -34,9 +37,6 @@ import java.util.Locale
 
 private const val TAG = "LaundryViewModel"
 
-/**
- * Laundry Package for Full-Service bookings
- */
 data class LaundryPackage(
     val id: String,
     val name: String,
@@ -45,36 +45,42 @@ data class LaundryPackage(
     val estimatedTime: String
 )
 
-/**
- * Unit II & III: ViewModel using AndroidViewModel (needs Application context for Room),
- * SavedStateHandle, viewModelScope, StateFlow, SharedFlow.
- */
 class LaundryViewModel(
     application: Application,
     private val savedStateHandle: SavedStateHandle
 ) : AndroidViewModel(application) {
 
     private val repository: LaundryRepository
+    private val firebaseManager = FirebaseManager(application)
 
-    // ─── Init ──────────────────────────────────────────────────────────────────
+    val isFirebaseConfigured: Boolean
+        get() = firebaseManager.isConfigured()
+
     init {
         val dao = LaundryDatabase.getDatabase(application).laundryDao()
         repository = LaundryRepository(dao)
 
-        // On startup, mark past bookings as completed
         viewModelScope.launch {
             try {
+                repository.ensureMachinesSeeded()
                 val today = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()).format(Date())
                 repository.markPastBookingsCompleted(today)
+
+                val uid = firebaseManager.getCurrentUserId()
+                if (uid != null) {
+                    _isLoggedIn.update { true }
+                    savedStateHandle["isLoggedIn"] = true
+                    firebaseManager.fetchUserProfile(uid)?.let { profile ->
+                        applyProfileLocally(profile)
+                    }
+                    _cloudSyncStatus.update { "Synced with Firebase" }
+                }
             } catch (e: Exception) {
-                Log.e(TAG, "Error marking past bookings: ${e.message}")
+                Log.e(TAG, "Error during startup sync: ${e.message}")
             }
         }
     }
 
-    // ─── Machine State ─────────────────────────────────────────────────────────
-
-    /** All machines — observed as StateFlow for Compose */
     val machines: StateFlow<List<Machine>> = repository.allMachines
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
@@ -87,8 +93,6 @@ class LaundryViewModel(
     val totalMachineCount: StateFlow<Int> = repository.totalMachineCount
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
 
-    // ─── Booking State ─────────────────────────────────────────────────────────
-
     val upcomingBookings: StateFlow<List<Booking>> = repository.upcomingBookings
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
@@ -97,8 +101,6 @@ class LaundryViewModel(
 
     val nextUpcomingBooking: StateFlow<Booking?> = repository.nextUpcomingBooking
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
-
-    // ─── Booking Form State (SavedStateHandle survives process death) ──────────
 
     private val _selectedMachineId = MutableStateFlow<Int?>(
         savedStateHandle.get("selectedMachineId")
@@ -114,8 +116,6 @@ class LaundryViewModel(
         savedStateHandle.get("selectedTimeSlot") ?: ""
     )
     val selectedTimeSlot: StateFlow<String> = _selectedTimeSlot.asStateFlow()
-
-    // ─── Full Service Form State ───────────────────────────────────────────────
 
     val availablePackages = listOf(
         LaundryPackage(
@@ -153,27 +153,31 @@ class LaundryViewModel(
     private val _instructions = MutableStateFlow("")
     val instructions: StateFlow<String> = _instructions.asStateFlow()
 
-    // ─── UI Event State ────────────────────────────────────────────────────────
-
     private val _isLoading = MutableStateFlow(false)
     val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
 
     private val _uiEvent = MutableSharedFlow<UiEvent>()
     val uiEvent = _uiEvent.asSharedFlow()
 
-    // ─── Authentication State ──────────────────────────────────────────────────
-
     private val _isLoggedIn = MutableStateFlow(
-        savedStateHandle.get("isLoggedIn") ?: false
+        (savedStateHandle.get<Boolean>("isLoggedIn") ?: false) || firebaseManager.isSignedIn()
     )
     val isLoggedIn: StateFlow<Boolean> = _isLoggedIn.asStateFlow()
 
+    private val _studentEmail = MutableStateFlow(
+        savedStateHandle.get<String>("studentEmail") ?: firebaseManager.getCurrentUserEmail() ?: ""
+    )
+    val studentEmail: StateFlow<String> = _studentEmail.asStateFlow()
+
+    private val _cloudSyncStatus = MutableStateFlow(
+        if (firebaseManager.isConfigured()) "Cloud Ready" else "Local Room DB (Offline)"
+    )
+    val cloudSyncStatus: StateFlow<String> = _cloudSyncStatus.asStateFlow()
+
     private val _studentRollNumber = MutableStateFlow(
-        savedStateHandle.get("rollNumber") ?: "CS21045"
+        savedStateHandle.get("rollNumber") ?: "12204567"
     )
     val studentRollNumber: StateFlow<String> = _studentRollNumber.asStateFlow()
-
-    // ─── Profile State ─────────────────────────────────────────────────────────
 
     private val _studentName = MutableStateFlow(
         savedStateHandle.get("studentName") ?: "Rahul Sharma"
@@ -181,7 +185,7 @@ class LaundryViewModel(
     val studentName: StateFlow<String> = _studentName.asStateFlow()
 
     private val _hostelName = MutableStateFlow(
-        savedStateHandle.get("hostelName") ?: "Sunrise Boys Hostel"
+        savedStateHandle.get("hostelName") ?: "LPU BH-1"
     )
     val hostelName: StateFlow<String> = _hostelName.asStateFlow()
 
@@ -190,51 +194,171 @@ class LaundryViewModel(
     )
     val roomNumber: StateFlow<String> = _roomNumber.asStateFlow()
 
-    // ─── Authentication Actions ────────────────────────────────────────────────
+    private fun applyProfileLocally(profile: CloudUserProfile) {
+        if (profile.name.isNotBlank()) {
+            _studentName.update { profile.name }
+            savedStateHandle["studentName"] = profile.name
+        }
+        if (profile.rollNumber.isNotBlank()) {
+            _studentRollNumber.update { profile.rollNumber }
+            savedStateHandle["rollNumber"] = profile.rollNumber
+        }
+        if (profile.hostelName.isNotBlank()) {
+            _hostelName.update { profile.hostelName }
+            savedStateHandle["hostelName"] = profile.hostelName
+        }
+        if (profile.roomNumber.isNotBlank()) {
+            _roomNumber.update { profile.roomNumber }
+            savedStateHandle["roomNumber"] = profile.roomNumber
+        }
+        if (profile.email.isNotBlank()) {
+            _studentEmail.update { profile.email }
+            savedStateHandle["studentEmail"] = profile.email
+        }
+    }
 
-    fun login(name: String, roll: String, hostel: String, room: String): Boolean {
-        if (name.isBlank() || roll.isBlank() || room.isBlank()) {
-            viewModelScope.launch {
-                _uiEvent.emit(UiEvent.ShowError("Please fill all required student details."))
+    fun authenticate(
+        email: String,
+        password: String,
+        name: String,
+        roll: String,
+        hostel: String,
+        room: String,
+        isSignUp: Boolean,
+        onSuccess: () -> Unit
+    ) {
+
+        if (firebaseManager.isConfigured()) {
+            if (email.isBlank() || !email.contains("@")) {
+                notifyError("Please enter a valid email address.")
+                return
             }
-            return false
+            if (password.length < 6) {
+                notifyError("Password must be at least 6 characters.")
+                return
+            }
+            if (isSignUp && (name.isBlank() || roll.isBlank() || room.isBlank())) {
+                notifyError("Please fill Name, Reg. No., and Room No. to register.")
+                return
+            }
+
+            viewModelScope.launch {
+                _isLoading.update { true }
+                try {
+                    val result = if (isSignUp) {
+                        firebaseManager.signUp(
+                            email = email,
+                            password = password,
+                            name = name,
+                            rollNumber = roll,
+                            hostelName = hostel,
+                            roomNumber = room
+                        )
+                    } else {
+                        firebaseManager.signIn(email = email, password = password)
+                    }
+
+                    result.onSuccess { profile ->
+                        applyProfileLocally(profile)
+                        _isLoggedIn.update { true }
+                        savedStateHandle["isLoggedIn"] = true
+                        _cloudSyncStatus.update { "Synced with Firebase" }
+                        syncCloudStorageInternal(showToast = false)
+                        _uiEvent.emit(
+                            UiEvent.ShowMessage(
+                                if (isSignUp) "Account created & synced to Firebase!"
+                                else "Signed in as ${profile.email}"
+                            )
+                        )
+                        onSuccess()
+                    }.onFailure { err ->
+                        _uiEvent.emit(UiEvent.ShowError(err.localizedMessage ?: "Authentication failed."))
+                    }
+                } finally {
+                    _isLoading.update { false }
+                }
+            }
+            return
+        }
+
+        if (name.isBlank() || roll.isBlank() || room.isBlank()) {
+            notifyError("Please fill Name, Reg. No., and Room No.")
+            return
         }
         _studentName.update { name.trim() }
         _studentRollNumber.update { roll.trim() }
-        _hostelName.update { if (hostel.isBlank()) "Sunrise Boys Hostel" else hostel.trim() }
+        _hostelName.update { if (hostel.isBlank()) "LPU BH-1" else hostel.trim() }
         _roomNumber.update { room.trim() }
+        _studentEmail.update { email.trim() }
         _isLoggedIn.update { true }
 
         savedStateHandle["studentName"] = name.trim()
         savedStateHandle["rollNumber"] = roll.trim()
-        savedStateHandle["hostelName"] = if (hostel.isBlank()) "Sunrise Boys Hostel" else hostel.trim()
+        savedStateHandle["hostelName"] = if (hostel.isBlank()) "LPU BH-1" else hostel.trim()
         savedStateHandle["roomNumber"] = room.trim()
+        savedStateHandle["studentEmail"] = email.trim()
         savedStateHandle["isLoggedIn"] = true
 
         viewModelScope.launch {
-            _uiEvent.emit(UiEvent.ShowMessage("Welcome back, ${name.trim().split(" ").first()}!"))
+            _uiEvent.emit(UiEvent.ShowMessage("Welcome, ${name.trim().split(" ").first()}! (Offline Room Mode)"))
         }
-        return true
+        onSuccess()
     }
 
-    fun quickDemoLogin() {
-        login(
-            name   = "Rahul Sharma",
-            roll   = "CS21045",
-            hostel = "Sunrise Boys Hostel",
-            room   = "204"
-        )
+    fun syncWithCloud() {
+        if (!firebaseManager.isConfigured() || !firebaseManager.isSignedIn()) {
+            notifyError("Add app/google-services.json and sign in with Firebase to sync.")
+            return
+        }
+        viewModelScope.launch {
+            _isLoading.update { true }
+            try {
+                syncCloudStorageInternal(showToast = true)
+            } finally {
+                _isLoading.update { false }
+            }
+        }
+    }
+
+    private suspend fun syncCloudStorageInternal(showToast: Boolean) {
+        val uid = firebaseManager.getCurrentUserId() ?: return
+
+        val localBookings = repository.allBookings.first()
+        localBookings.forEach { booking ->
+            firebaseManager.syncBookingToCloud(booking, booking.id.toLong())
+        }
+
+        val cloudResult = firebaseManager.fetchBookingsFromCloud()
+        cloudResult.onSuccess { cloudList ->
+            val existingKeys = localBookings.map { "${it.date}_${it.timeSlot}_${it.packageType}" }.toSet()
+            var imported = 0
+            cloudList.forEach { cloudBooking ->
+                val key = "${cloudBooking.date}_${cloudBooking.timeSlot}_${cloudBooking.packageType}"
+                if (key !in existingKeys) {
+                    repository.insertBooking(cloudBooking.copy(id = 0))
+                    imported++
+                }
+            }
+            _cloudSyncStatus.update { "Synced (${localBookings.size + imported} bookings)" }
+            if (showToast) {
+                _uiEvent.emit(UiEvent.ShowMessage("Cloud storage synced! (${localBookings.size} uploaded, $imported restored)"))
+            }
+        }.onFailure { err ->
+            _cloudSyncStatus.update { "Sync failed" }
+            if (showToast) {
+                _uiEvent.emit(UiEvent.ShowError("Cloud sync error: ${err.localizedMessage}"))
+            }
+        }
     }
 
     fun logout() {
+        firebaseManager.signOut()
         _isLoggedIn.update { false }
         savedStateHandle["isLoggedIn"] = false
         viewModelScope.launch {
             _uiEvent.emit(UiEvent.ShowMessage("Logged out successfully."))
         }
     }
-
-    // ─── Actions ───────────────────────────────────────────────────────────────
 
     fun selectMachine(machineId: Int) {
         _selectedMachineId.update { machineId }
@@ -270,7 +394,11 @@ class LaundryViewModel(
         _instructions.update { notes }
     }
 
-    // ─── Self-Service Slot Booking ─────────────────────────────────────────────
+    fun notifyError(message: String) {
+        viewModelScope.launch {
+            _uiEvent.emit(UiEvent.ShowError(message))
+        }
+    }
 
     fun createBooking() {
         val machineId = _selectedMachineId.value
@@ -322,7 +450,10 @@ class LaundryViewModel(
                     paymentStatus = PaymentStatus.PAID
                 )
 
-                repository.insertBooking(booking)
+                val insertedId = repository.insertBooking(booking)
+                if (firebaseManager.isSignedIn()) {
+                    firebaseManager.syncBookingToCloud(booking, insertedId)
+                }
                 clearBookingForm()
                 _uiEvent.emit(UiEvent.BookingSuccess("Slot confirmed for $date, $timeSlot"))
                 Log.d(TAG, "Self-service booking created: $date $timeSlot for machine $machineId")
@@ -335,8 +466,6 @@ class LaundryViewModel(
             }
         }
     }
-
-    // ─── Full-Service (Wash + Iron) Booking with Payment ────────────────────────
 
     fun createFullServiceBooking(
         pickupDate: String,
@@ -376,7 +505,10 @@ class LaundryViewModel(
                     instructions  = _instructions.value.trim()
                 )
 
-                repository.insertBooking(booking)
+                val insertedId = repository.insertBooking(booking)
+                if (firebaseManager.isSignedIn()) {
+                    firebaseManager.syncBookingToCloud(booking, insertedId)
+                }
                 clearBookingForm()
                 val paymentMsg = if (method == PaymentMethod.UPI) "Paid ₹${total.toInt()} via UPI"
                                  else if (method == PaymentMethod.HOSTEL_WALLET) "Deducted ₹${total.toInt()} from Hostel Wallet"
@@ -398,6 +530,9 @@ class LaundryViewModel(
         viewModelScope.launch {
             try {
                 repository.cancelBooking(bookingId)
+                if (firebaseManager.isSignedIn()) {
+                    firebaseManager.cancelBookingInCloud(bookingId)
+                }
                 _uiEvent.emit(UiEvent.ShowMessage("Booking cancelled successfully."))
                 Log.d(TAG, "Booking $bookingId cancelled")
             } catch (e: Exception) {
@@ -417,8 +552,6 @@ class LaundryViewModel(
         savedStateHandle.remove<String>("selectedTimeSlot")
     }
 
-    // ─── Profile Actions ───────────────────────────────────────────────────────
-
     fun updateProfile(name: String, hostel: String, room: String) {
         _studentName.update { name }
         _hostelName.update { hostel }
@@ -427,6 +560,18 @@ class LaundryViewModel(
         savedStateHandle["hostelName"]  = hostel
         savedStateHandle["roomNumber"]  = room
         viewModelScope.launch {
+            firebaseManager.getCurrentUserId()?.let { uid ->
+                firebaseManager.saveUserProfile(
+                    CloudUserProfile(
+                        uid        = uid,
+                        email      = _studentEmail.value,
+                        name       = name,
+                        rollNumber = _studentRollNumber.value,
+                        hostelName = hostel,
+                        roomNumber = room
+                    )
+                )
+            }
             _uiEvent.emit(UiEvent.ShowMessage("Profile updated successfully."))
         }
     }
@@ -465,7 +610,6 @@ class LaundryViewModel(
     }
 }
 
-/** Sealed class for one-time UI events sent via SharedFlow */
 sealed class UiEvent {
     data class ShowMessage(val message: String) : UiEvent()
     data class ShowError(val message: String)   : UiEvent()

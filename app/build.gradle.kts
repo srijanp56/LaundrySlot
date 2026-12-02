@@ -51,28 +51,27 @@ dependencies {
     implementation(libs.androidx.ui.graphics)
     implementation(libs.androidx.ui.tooling.preview)
     implementation(libs.androidx.material3)
-    implementation(libs.androidx.material.icons.extended)   // Extended icons (LocalLaundryService, CalendarMonth, etc.)
+    implementation(libs.androidx.material.icons.extended)
 
-    // Navigation
     implementation(libs.androidx.navigation.compose)
 
-    // Room
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)
 
-    // ViewModel
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
 
-    // Coroutines
     implementation(libs.kotlinx.coroutines.android)
 
-    // Location only (no Maps — no API key needed, no cost)
     implementation(libs.play.services.location)
     implementation(libs.accompanist.permissions)
+    implementation(libs.osmdroid.android)
 
-    // Testing
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.auth)
+    implementation(libs.firebase.firestore)
+
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.androidx.room.testing)
@@ -84,3 +83,6 @@ dependencies {
     debugImplementation(libs.androidx.ui.test.manifest)
 }
 
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+}

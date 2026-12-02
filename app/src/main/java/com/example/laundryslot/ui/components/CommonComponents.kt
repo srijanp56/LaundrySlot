@@ -23,10 +23,6 @@ import com.example.laundryslot.ui.theme.GreenAvailable
 import com.example.laundryslot.ui.theme.OrangeOccupied
 import com.example.laundryslot.ui.theme.RedMaintenance
 
-/**
- * Unit I: Reusable composable for machine status badge.
- * Uses animateColorAsState for smooth color transitions.
- */
 @Composable
 fun MachineStatusBadge(status: MachineStatus, modifier: Modifier = Modifier) {
     val targetColor = when (status) {
@@ -35,7 +31,6 @@ fun MachineStatusBadge(status: MachineStatus, modifier: Modifier = Modifier) {
         MachineStatus.MAINTENANCE -> RedMaintenance
     }
 
-    // Unit I: Compose animation — smooth color change
     val animatedColor by animateColorAsState(
         targetValue = targetColor,
         animationSpec = tween(durationMillis = 400),
@@ -64,9 +59,6 @@ fun MachineStatusBadge(status: MachineStatus, modifier: Modifier = Modifier) {
     }
 }
 
-/**
- * Reusable badge for booking status.
- */
 @Composable
 fun BookingStatusBadge(status: BookingStatus, modifier: Modifier = Modifier) {
     val (color, label) = when (status) {
@@ -92,9 +84,6 @@ fun BookingStatusBadge(status: BookingStatus, modifier: Modifier = Modifier) {
     }
 }
 
-/**
- * Section header used across all screens for consistent UI.
- */
 @Composable
 fun SectionHeader(title: String, modifier: Modifier = Modifier) {
     Text(
@@ -105,4 +94,3 @@ fun SectionHeader(title: String, modifier: Modifier = Modifier) {
         modifier   = modifier.padding(vertical = 8.dp)
     )
 }
-

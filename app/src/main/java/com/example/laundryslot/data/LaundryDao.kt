@@ -8,14 +8,8 @@ import androidx.room.Query
 import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
 
-/**
- * Unit IV: Data Access Object — defines all database operations.
- * Unit II: Returns Flow for reactive/real-time updates.
- */
 @Dao
 interface LaundryDao {
-
-    // ─── Machine Queries ───────────────────────────────────────────────────────
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertMachine(machine: Machine)
@@ -41,7 +35,8 @@ interface LaundryDao {
     @Query("SELECT COUNT(*) FROM machines")
     fun getTotalMachineCount(): Flow<Int>
 
-    // ─── Booking Queries ───────────────────────────────────────────────────────
+    @Query("SELECT COUNT(*) FROM machines")
+    suspend fun getMachineCountOnce(): Int
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertBooking(booking: Booking): Long
@@ -61,15 +56,11 @@ interface LaundryDao {
     @Query("SELECT * FROM bookings WHERE status != 'UPCOMING' ORDER BY createdAt DESC")
     fun getPastBookings(): Flow<List<Booking>>
 
-    /**
-     * Check for overlapping booking — prevents double-booking the same machine + date + slot.
-     * Unit VII: Business logic implemented via SQL query.
-     */
     @Query("""
-        SELECT COUNT(*) FROM bookings 
-        WHERE machineId = :machineId 
-        AND date = :date 
-        AND timeSlot = :timeSlot 
+        SELECT COUNT(*) FROM bookings
+        WHERE machineId = :machineId
+        AND date = :date
+        AND timeSlot = :timeSlot
         AND status = 'UPCOMING'
     """)
     suspend fun countOverlappingBookings(machineId: Int, date: String, timeSlot: String): Int
@@ -83,4 +74,3 @@ interface LaundryDao {
     @Query("SELECT * FROM bookings WHERE status = 'UPCOMING' LIMIT 1")
     fun getNextUpcomingBooking(): Flow<Booking?>
 }
-

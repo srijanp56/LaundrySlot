@@ -79,21 +79,11 @@ import com.example.laundryslot.viewmodel.UiEvent
 import kotlinx.coroutines.flow.collectLatest
 import java.util.Calendar
 
-/**
- * Booking Screen
- * Supports two main modes:
- * 1. Self-Service Machine Slot Booking (Washing machine queue management)
- * 2. Full-Service Laundry (Staff wash + dry + steam iron with UPI/Cash payment)
- */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun BookingScreen(viewModel: LaundryViewModel, snackbarHostState: SnackbarHostState) {
     val context = LocalContext.current
 
-    // Tab state: 0 = Self-Service (Machine), 1 = Full-Service (Wash + Iron)
-    var selectedServiceTab by rememberSaveable { mutableIntStateOf(1) }
-
-    // Machine Slot State
     val machines          by viewModel.machines.collectAsState()
     val selectedMachineId by viewModel.selectedMachineId.collectAsState()
     val selectedDate      by viewModel.selectedDate.collectAsState()
@@ -101,7 +91,10 @@ fun BookingScreen(viewModel: LaundryViewModel, snackbarHostState: SnackbarHostSt
     val isLoading         by viewModel.isLoading.collectAsState()
     val timeSlots          = viewModel.getTimeSlots()
 
-    // Full Service State
+    var selectedServiceTab by rememberSaveable {
+        mutableIntStateOf(if (selectedMachineId != null) 1 else 0)
+    }
+
     val availablePackages  = viewModel.availablePackages
     val selectedPackage   by viewModel.selectedPackage.collectAsState()
     val clothesCount      by viewModel.clothesCount.collectAsState()
@@ -110,10 +103,8 @@ fun BookingScreen(viewModel: LaundryViewModel, snackbarHostState: SnackbarHostSt
     var fullServiceDate   by rememberSaveable { mutableStateOf("") }
     var fullServiceSlot   by rememberSaveable { mutableStateOf(viewModel.getFullServiceSlots()[0]) }
 
-    // Payment Dialog state
     var showUpiPaymentDialog by remember { mutableStateOf(false) }
 
-    // Collect SharedFlow UI events
     LaunchedEffect(Unit) {
         viewModel.uiEvent.collectLatest { event ->
             when (event) {
@@ -143,27 +134,32 @@ fun BookingScreen(viewModel: LaundryViewModel, snackbarHostState: SnackbarHostSt
 
         Spacer(Modifier.height(16.dp))
 
-        // ─── Service Toggle Tabs ───────────────────────────────────────────────
         TabRow(selectedTabIndex = selectedServiceTab) {
-            Tab(
-                selected = selectedServiceTab == 1,
-                onClick  = { selectedServiceTab = 1 },
-                text     = {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Filled.Iron, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text("Wash + Iron", fontWeight = FontWeight.Bold)
-                    }
-                }
-            )
             Tab(
                 selected = selectedServiceTab == 0,
                 onClick  = { selectedServiceTab = 0 },
                 text     = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Filled.Iron, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            "Wash + Iron",
+                            fontWeight = if (selectedServiceTab == 0) FontWeight.Bold else FontWeight.Normal
+                        )
+                    }
+                }
+            )
+            Tab(
+                selected = selectedServiceTab == 1,
+                onClick  = { selectedServiceTab = 1 },
+                text     = {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Filled.LocalLaundryService, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("Self Wash")
+                        Text(
+                            "Self Wash",
+                            fontWeight = if (selectedServiceTab == 1) FontWeight.Bold else FontWeight.Normal
+                        )
                     }
                 }
             )
@@ -171,12 +167,8 @@ fun BookingScreen(viewModel: LaundryViewModel, snackbarHostState: SnackbarHostSt
 
         Spacer(Modifier.height(20.dp))
 
-        if (selectedServiceTab == 1) {
-            // ═══════════════════════════════════════════════════════════════════
-            // FULL SERVICE: WASH + DRY + STEAM IRON (WITH PAYMENT)
-            // ═══════════════════════════════════════════════════════════════════
+        if (selectedServiceTab == 0) {
 
-            // Step 1: Select Package
             StepHeader(number = "1", title = "Select Laundry Service")
             Spacer(Modifier.height(8.dp))
 
@@ -226,7 +218,6 @@ fun BookingScreen(viewModel: LaundryViewModel, snackbarHostState: SnackbarHostSt
 
             Spacer(Modifier.height(18.dp))
 
-            // Step 2: Garment Counter & Total Price Calculation
             StepHeader(number = "2", title = "Number of Clothes")
             Spacer(Modifier.height(8.dp))
 
@@ -270,7 +261,6 @@ fun BookingScreen(viewModel: LaundryViewModel, snackbarHostState: SnackbarHostSt
 
             Spacer(Modifier.height(18.dp))
 
-            // Step 3: Pickup Date & Slot
             StepHeader(number = "3", title = "Pickup Schedule")
             Spacer(Modifier.height(8.dp))
 
@@ -307,7 +297,6 @@ fun BookingScreen(viewModel: LaundryViewModel, snackbarHostState: SnackbarHostSt
 
             Spacer(Modifier.height(18.dp))
 
-            // Step 4: Special Instructions
             StepHeader(number = "4", title = "Special Instructions (Optional)")
             Spacer(Modifier.height(8.dp))
 
@@ -321,7 +310,6 @@ fun BookingScreen(viewModel: LaundryViewModel, snackbarHostState: SnackbarHostSt
 
             Spacer(Modifier.height(18.dp))
 
-            // Step 5: Payment Method
             StepHeader(number = "5", title = "Select Payment Method")
             Spacer(Modifier.height(8.dp))
 
@@ -365,7 +353,6 @@ fun BookingScreen(viewModel: LaundryViewModel, snackbarHostState: SnackbarHostSt
 
             Spacer(Modifier.height(20.dp))
 
-            // Bill Summary Card
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = MaterialTheme.shapes.large,
@@ -395,10 +382,10 @@ fun BookingScreen(viewModel: LaundryViewModel, snackbarHostState: SnackbarHostSt
 
             Spacer(Modifier.height(20.dp))
 
-            // Book & Pay Button
             Button(
                 onClick = {
                     if (fullServiceDate.isBlank()) {
+                        viewModel.notifyError("Please pick a collection date first.")
                         return@Button
                     }
                     if (selectedPayment == PaymentMethod.UPI) {
@@ -426,11 +413,7 @@ fun BookingScreen(viewModel: LaundryViewModel, snackbarHostState: SnackbarHostSt
             }
 
         } else {
-            // ═══════════════════════════════════════════════════════════════════
-            // SELF-SERVICE MACHINE SLOT BOOKING (ORIGINAL FLOW)
-            // ═══════════════════════════════════════════════════════════════════
 
-            // Step 1: Select Machine
             StepHeader(number = "1", title = "Select Washing Machine")
             Spacer(Modifier.height(8.dp))
 
@@ -474,7 +457,6 @@ fun BookingScreen(viewModel: LaundryViewModel, snackbarHostState: SnackbarHostSt
 
             Spacer(Modifier.height(18.dp))
 
-            // Step 2: Date
             StepHeader(number = "2", title = "Select Wash Date")
             Spacer(Modifier.height(8.dp))
 
@@ -496,7 +478,6 @@ fun BookingScreen(viewModel: LaundryViewModel, snackbarHostState: SnackbarHostSt
 
             Spacer(Modifier.height(18.dp))
 
-            // Step 3: Time Slot
             StepHeader(number = "3", title = "Select Machine Time Slot")
             Spacer(Modifier.height(8.dp))
 
@@ -531,7 +512,6 @@ fun BookingScreen(viewModel: LaundryViewModel, snackbarHostState: SnackbarHostSt
         Spacer(Modifier.height(24.dp))
     }
 
-    // ─── Simulated UPI Payment Sheet Dialog ────────────────────────────────────
     if (showUpiPaymentDialog) {
         val total = (selectedPackage.pricePerCloth * clothesCount).toInt()
         AlertDialog(
@@ -554,9 +534,8 @@ fun BookingScreen(viewModel: LaundryViewModel, snackbarHostState: SnackbarHostSt
                         fontWeight = FontWeight.ExtraBold,
                         color = MaterialTheme.colorScheme.primary
                     )
-                    Text("Hostel Laundry Service: Sunrise Desk", style = MaterialTheme.typography.bodySmall)
+                    Text("Hostel Laundry Service: LPU BH-1 Desk", style = MaterialTheme.typography.bodySmall)
 
-                    // Mock QR code frame
                     Box(
                         modifier = Modifier
                             .size(140.dp)
@@ -570,7 +549,7 @@ fun BookingScreen(viewModel: LaundryViewModel, snackbarHostState: SnackbarHostSt
                         }
                     }
 
-                    Text("UPI ID: hostel.laundry@okhdfcbank", style = MaterialTheme.typography.labelSmall, color = Color.Gray)
+                    Text("UPI ID: lpu.bh1.laundry@okhdfcbank", style = MaterialTheme.typography.labelSmall, color = Color.Gray)
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),

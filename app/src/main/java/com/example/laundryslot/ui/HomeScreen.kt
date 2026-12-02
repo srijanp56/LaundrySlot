@@ -41,11 +41,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.laundryslot.viewmodel.LaundryViewModel
 
-/**
- * Home Screen
- * Unit I: LaunchedEffect, AnimatedVisibility, custom composables
- * Unit III: Collecting StateFlow, state hoisting
- */
 @Composable
 fun HomeScreen(viewModel: LaundryViewModel) {
     val totalMachines    by viewModel.totalMachineCount.collectAsState()
@@ -55,7 +50,6 @@ fun HomeScreen(viewModel: LaundryViewModel) {
     val studentName      by viewModel.studentName.collectAsState()
     val hostelName       by viewModel.hostelName.collectAsState()
 
-    // Unit I: LaunchedEffect — triggers animation once on first composition
     var isVisible by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         isVisible = true
@@ -67,7 +61,7 @@ fun HomeScreen(viewModel: LaundryViewModel) {
             .verticalScroll(rememberScrollState())
             .padding(16.dp)
     ) {
-        // ─── Header ───────────────────────────────────────────────────────────
+
         AnimatedVisibility(
             visible = isVisible,
             enter   = fadeIn(tween(600)) + slideInVertically(tween(600)) { -50 }
@@ -103,7 +97,6 @@ fun HomeScreen(viewModel: LaundryViewModel) {
 
         Spacer(modifier = Modifier.height(20.dp))
 
-        // ─── Stats Row ─────────────────────────────────────────────────────────
         AnimatedVisibility(
             visible = isVisible,
             enter   = fadeIn(tween(800)) + slideInVertically(tween(800)) { 50 }
@@ -149,7 +142,6 @@ fun HomeScreen(viewModel: LaundryViewModel) {
 
         Spacer(modifier = Modifier.height(20.dp))
 
-        // ─── Next Booking ──────────────────────────────────────────────────────
         AnimatedVisibility(
             visible = isVisible,
             enter   = fadeIn(tween(1000)) + slideInVertically(tween(1000)) { 50 }
@@ -228,7 +220,6 @@ fun HomeScreen(viewModel: LaundryViewModel) {
 
         Spacer(modifier = Modifier.height(20.dp))
 
-        // ─── Quick Tips ────────────────────────────────────────────────────────
         AnimatedVisibility(
             visible = isVisible,
             enter   = fadeIn(tween(1200))
@@ -294,4 +285,3 @@ private fun StatCard(
         }
     }
 }
-

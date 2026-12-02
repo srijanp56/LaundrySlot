@@ -66,4 +66,3 @@ fun LaundrySlotTheme(
         content     = content
     )
 }
-

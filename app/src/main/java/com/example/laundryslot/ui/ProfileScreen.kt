@@ -13,11 +13,14 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.CloudDone
+import androidx.compose.material.icons.filled.CloudSync
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material.icons.filled.Logout
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -49,30 +52,29 @@ import com.example.laundryslot.viewmodel.LaundryViewModel
 import com.example.laundryslot.viewmodel.UiEvent
 import kotlinx.coroutines.flow.collectLatest
 
-/**
- * Profile Screen
- * Displays student credentials, laundry facility details, edit dialog,
- * and session logout functionality.
- */
 @Composable
 fun ProfileScreen(
     viewModel: LaundryViewModel,
     snackbarHostState: SnackbarHostState,
     onLogout: () -> Unit = {}
 ) {
-    val studentName   by viewModel.studentName.collectAsState()
-    val rollNumber    by viewModel.studentRollNumber.collectAsState()
-    val hostelName    by viewModel.hostelName.collectAsState()
-    val roomNumber    by viewModel.roomNumber.collectAsState()
+    val studentName     by viewModel.studentName.collectAsState()
+    val studentEmail    by viewModel.studentEmail.collectAsState()
+    val rollNumber      by viewModel.studentRollNumber.collectAsState()
+    val hostelName      by viewModel.hostelName.collectAsState()
+    val roomNumber      by viewModel.roomNumber.collectAsState()
+    val cloudSyncStatus by viewModel.cloudSyncStatus.collectAsState()
+    val isLoading       by viewModel.isLoading.collectAsState()
 
     var showEditDialog   by remember { mutableStateOf(false) }
     var showLogoutDialog by remember { mutableStateOf(false) }
 
-    // Collect events on this screen too
     LaunchedEffect(Unit) {
         viewModel.uiEvent.collectLatest { event ->
-            if (event is UiEvent.ShowMessage) {
-                snackbarHostState.showSnackbar(event.message)
+            when (event) {
+                is UiEvent.ShowMessage -> snackbarHostState.showSnackbar(event.message)
+                is UiEvent.ShowError   -> snackbarHostState.showSnackbar("❌ ${event.message}")
+                else -> {}
             }
         }
     }
@@ -83,7 +85,7 @@ fun ProfileScreen(
             .verticalScroll(rememberScrollState())
             .padding(16.dp)
     ) {
-        // ─── Profile Header ────────────────────────────────────────────────────
+
         Surface(
             modifier       = Modifier.fillMaxWidth(),
             shape          = MaterialTheme.shapes.extraLarge,
@@ -137,7 +139,6 @@ fun ProfileScreen(
 
         Spacer(Modifier.height(20.dp))
 
-        // ─── Student Info ──────────────────────────────────────────────────────
         Card(
             modifier  = Modifier.fillMaxWidth(),
             shape     = MaterialTheme.shapes.large,
@@ -162,7 +163,6 @@ fun ProfileScreen(
 
         Spacer(Modifier.height(16.dp))
 
-        // ─── Laundry Room Info ─────────────────────────────────────────────────
         Card(
             modifier  = Modifier.fillMaxWidth(),
             shape     = MaterialTheme.shapes.large,
@@ -175,7 +175,7 @@ fun ProfileScreen(
                     fontWeight = FontWeight.Bold
                 )
                 Spacer(Modifier.height(12.dp))
-                ProfileRow(icon = Icons.Filled.LocationOn, label = "Location",  value = "Ground Floor, Block A & First Floor, Block C")
+                ProfileRow(icon = Icons.Filled.LocationOn, label = "Location",  value = "LPU BH-1 (Ground Floor Wing A & First Floor Wing C)")
                 HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
                 ProfileRow(icon = Icons.Filled.CheckCircle, label = "Hours",    value = "6:00 AM – 9:00 PM (Daily)")
                 HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
@@ -187,7 +187,39 @@ fun ProfileScreen(
 
         Spacer(Modifier.height(16.dp))
 
-        // ─── App Info ──────────────────────────────────────────────────────────
+        Card(
+            modifier  = Modifier.fillMaxWidth(),
+            shape     = MaterialTheme.shapes.large,
+            elevation = CardDefaults.cardElevation(1.dp)
+        ) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Text(
+                    text       = "Cloud Storage (Firebase Firestore)",
+                    style      = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(Modifier.height(12.dp))
+                if (studentEmail.isNotBlank()) {
+                    ProfileRow(icon = Icons.Filled.Email, label = "Firebase Email", value = studentEmail)
+                    HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+                }
+                ProfileRow(icon = Icons.Filled.CloudDone, label = "Database Sync", value = cloudSyncStatus)
+                Spacer(Modifier.height(12.dp))
+                OutlinedButton(
+                    onClick  = { viewModel.syncWithCloud() },
+                    enabled  = !isLoading,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape    = MaterialTheme.shapes.medium
+                ) {
+                    Icon(Icons.Filled.CloudSync, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(if (isLoading) "Syncing..." else "Sync Bookings to Cloud")
+                }
+            }
+        }
+
+        Spacer(Modifier.height(16.dp))
+
         Card(
             modifier  = Modifier.fillMaxWidth(),
             shape     = MaterialTheme.shapes.large,
@@ -210,7 +242,6 @@ fun ProfileScreen(
 
         Spacer(Modifier.height(16.dp))
 
-        // ─── Logout Button ─────────────────────────────────────────────────────
         OutlinedButton(
             onClick  = { showLogoutDialog = true },
             modifier = Modifier.fillMaxWidth().height(50.dp),
@@ -219,7 +250,7 @@ fun ProfileScreen(
                 contentColor = MaterialTheme.colorScheme.error
             )
         ) {
-            Icon(Icons.Filled.Logout, contentDescription = null, modifier = Modifier.size(18.dp))
+            Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))
             Text("Logout from Account", fontWeight = FontWeight.Bold)
         }
@@ -227,12 +258,11 @@ fun ProfileScreen(
         Spacer(Modifier.height(16.dp))
     }
 
-    // ─── Logout Confirmation Dialog ────────────────────────────────────────────
     if (showLogoutDialog) {
         AlertDialog(
             onDismissRequest = { showLogoutDialog = false },
             icon = {
-                Icon(Icons.Filled.Logout, contentDescription = null, tint = MaterialTheme.colorScheme.error)
+                Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = null, tint = MaterialTheme.colorScheme.error)
             },
             title = { Text("Confirm Logout?", fontWeight = FontWeight.Bold) },
             text  = { Text("Are you sure you want to log out from LaundrySlot?") },
@@ -256,7 +286,6 @@ fun ProfileScreen(
         )
     }
 
-    // ─── Edit Profile Dialog ───────────────────────────────────────────────────
     if (showEditDialog) {
         EditProfileDialog(
             currentName   = studentName,
@@ -349,4 +378,3 @@ private fun EditProfileDialog(
         }
     )
 }
-

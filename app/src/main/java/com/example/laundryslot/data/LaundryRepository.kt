@@ -2,14 +2,7 @@ package com.example.laundryslot.data
 
 import kotlinx.coroutines.flow.Flow
 
-/**
- * Unit III: Repository Pattern — single source of truth.
- * The ViewModel only talks to the Repository, never directly to the DAO.
- * This isolates data access logic and makes it easy to swap data sources.
- */
 class LaundryRepository(private val dao: LaundryDao) {
-
-    // ─── Machine Operations ────────────────────────────────────────────────────
 
     val allMachines: Flow<List<Machine>>   = dao.getAllMachines()
     val availableCount: Flow<Int>          = dao.getAvailableCount()
@@ -18,7 +11,11 @@ class LaundryRepository(private val dao: LaundryDao) {
 
     suspend fun updateMachine(machine: Machine) = dao.updateMachine(machine)
 
-    // ─── Booking Operations ────────────────────────────────────────────────────
+    suspend fun ensureMachinesSeeded() {
+        if (dao.getMachineCountOnce() == 0) {
+            dao.insertAllMachines(LaundryDatabase.defaultMachines())
+        }
+    }
 
     val allBookings: Flow<List<Booking>>      = dao.getAllBookings()
     val upcomingBookings: Flow<List<Booking>> = dao.getUpcomingBookings()
@@ -32,12 +29,8 @@ class LaundryRepository(private val dao: LaundryDao) {
     suspend fun markPastBookingsCompleted(today: String) =
         dao.markPastBookingsCompleted(today)
 
-    /**
-     * Check if a slot is already taken. Returns true if the slot is free.
-     */
     suspend fun isSlotAvailable(machineId: Int, date: String, timeSlot: String): Boolean {
         val count = dao.countOverlappingBookings(machineId, date, timeSlot)
         return count == 0
     }
 }
-

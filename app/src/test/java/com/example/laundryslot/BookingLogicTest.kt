@@ -7,13 +7,8 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * Unit VI: JUnit unit tests for booking logic.
- * Run with: ./gradlew test
- */
 class BookingLogicTest {
 
-    // ─── Helper to create a test booking ──────────────────────────────────────
     private fun makeBooking(
         id: Int = 1,
         machineId: Int = 1,
@@ -31,14 +26,11 @@ class BookingLogicTest {
         status      = status
     )
 
-    // ─── Overlap detection logic ───────────────────────────────────────────────
-
     @Test
     fun `booking with same machine date and slot should be detected as overlap`() {
         val existing = makeBooking(machineId = 1, date = "15/11/2026", timeSlot = "09:00 - 10:00")
         val newBooking = makeBooking(machineId = 1, date = "15/11/2026", timeSlot = "09:00 - 10:00")
 
-        // Check overlap conditions match
         val isOverlap = existing.machineId == newBooking.machineId &&
                         existing.date == newBooking.date &&
                         existing.timeSlot == newBooking.timeSlot &&
@@ -69,12 +61,9 @@ class BookingLogicTest {
     fun `cancelled booking should not block same slot`() {
         val cancelled = makeBooking(status = BookingStatus.CANCELLED)
 
-        // A cancelled booking should not be considered an overlap
         val isOverlap = cancelled.status == BookingStatus.UPCOMING
         assertFalse("Cancelled booking should not block slot", isOverlap)
     }
-
-    // ─── Booking status tests ──────────────────────────────────────────────────
 
     @Test
     fun `booking should default to UPCOMING status`() {
@@ -87,9 +76,9 @@ class BookingLogicTest {
         val booking = makeBooking(date = "15/11/2026")
         val parts   = booking.date.split("/")
         assertEquals(3, parts.size)
-        assertEquals(2, parts[0].length)   // day
-        assertEquals(2, parts[1].length)   // month
-        assertEquals(4, parts[2].length)   // year
+        assertEquals(2, parts[0].length)
+        assertEquals(2, parts[1].length)
+        assertEquals(4, parts[2].length)
     }
 
     @Test
@@ -125,7 +114,7 @@ class BookingLogicTest {
 
     @Test
     fun `full service price calculation matches quantity and rate`() {
-        val pricePerCloth = 15.0 // Wash & Steam Iron
+        val pricePerCloth = 15.0
         val clothesCount = 10
         val total = pricePerCloth * clothesCount
         assertEquals(150.0, total, 0.001)
@@ -151,4 +140,3 @@ class BookingLogicTest {
         assertEquals(com.example.laundryslot.data.PaymentStatus.PAID, booking.paymentStatus)
     }
 }
-

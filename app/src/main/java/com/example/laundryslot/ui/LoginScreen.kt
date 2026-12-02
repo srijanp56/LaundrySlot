@@ -22,7 +22,9 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Badge
-import androidx.compose.material.icons.filled.Bolt
+import androidx.compose.material.icons.filled.CloudDone
+import androidx.compose.material.icons.filled.CloudOff
+import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.LocalLaundryService
 import androidx.compose.material.icons.filled.Lock
@@ -33,18 +35,20 @@ import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -63,13 +67,6 @@ import com.example.laundryslot.viewmodel.LaundryViewModel
 import com.example.laundryslot.viewmodel.UiEvent
 import kotlinx.coroutines.flow.collectLatest
 
-/**
- * Login Screen
- * Student hostel authentication supporting:
- * 1. Standard login with Name, Roll Number, Room Number & Password
- * 2. 1-Tap Quick Viva Demo Login (for examiners / viva evaluation)
- * 3. Offline session persistence via ViewModel & SavedStateHandle
- */
 @Composable
 fun LoginScreen(
     viewModel: LaundryViewModel,
@@ -77,25 +74,27 @@ fun LoginScreen(
     onLoginSuccess: () -> Unit
 ) {
     val isLoggedIn by viewModel.isLoggedIn.collectAsState()
+    val isLoading  by viewModel.isLoading.collectAsState()
+    val firebaseActive = remember { viewModel.isFirebaseConfigured }
 
-    var studentName   by rememberSaveable { mutableStateOf("") }
-    var rollNumber    by rememberSaveable { mutableStateOf("") }
-    var hostelName    by rememberSaveable { mutableStateOf("Sunrise Boys Hostel") }
-    var roomNumber    by rememberSaveable { mutableStateOf("") }
-    var password      by rememberSaveable { mutableStateOf("") }
+    var authTab         by rememberSaveable { mutableIntStateOf(if (firebaseActive) 0 else 1) }
+    var email           by rememberSaveable { mutableStateOf("") }
+    var password        by rememberSaveable { mutableStateOf("") }
+    var studentName     by rememberSaveable { mutableStateOf("") }
+    var rollNumber      by rememberSaveable { mutableStateOf("") }
+    var hostelName      by rememberSaveable { mutableStateOf("LPU BH-1") }
+    var roomNumber      by rememberSaveable { mutableStateOf("") }
     var passwordVisible by rememberSaveable { mutableStateOf(false) }
 
     var isVisible by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         isVisible = true
-        // If already logged in, navigate immediately
         if (isLoggedIn) {
             onLoginSuccess()
         }
     }
 
-    // Collect SharedFlow UI events
     LaunchedEffect(Unit) {
         viewModel.uiEvent.collectLatest { event ->
             when (event) {
@@ -110,12 +109,11 @@ fun LoginScreen(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 24.dp, vertical = 32.dp),
+            .padding(horizontal = 24.dp, vertical = 28.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(12.dp))
 
-        // ─── App Header & Branding ─────────────────────────────────────────────
         AnimatedVisibility(
             visible = isVisible,
             enter   = fadeIn(tween(600)) + slideInVertically(tween(600)) { -40 }
@@ -123,7 +121,7 @@ fun LoginScreen(
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(
                     modifier = Modifier
-                        .size(90.dp)
+                        .size(86.dp)
                         .clip(CircleShape)
                         .background(MaterialTheme.colorScheme.primaryContainer),
                     contentAlignment = Alignment.Center
@@ -132,11 +130,11 @@ fun LoginScreen(
                         imageVector        = Icons.Filled.LocalLaundryService,
                         contentDescription = "App Logo",
                         tint               = MaterialTheme.colorScheme.primary,
-                        modifier           = Modifier.size(54.dp)
+                        modifier           = Modifier.size(50.dp)
                     )
                 }
 
-                Spacer(Modifier.height(16.dp))
+                Spacer(Modifier.height(14.dp))
 
                 Text(
                     text       = "P21 – LaundrySlot",
@@ -146,7 +144,7 @@ fun LoginScreen(
                 )
 
                 Text(
-                    text       = "Hostel Laundry Management & Slot Booking",
+                    text       = "LPU BH-1 Laundry & Slot Booking",
                     style      = MaterialTheme.typography.bodyMedium,
                     color      = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign  = TextAlign.Center
@@ -154,9 +152,8 @@ fun LoginScreen(
             }
         }
 
-        Spacer(Modifier.height(28.dp))
+        Spacer(Modifier.height(22.dp))
 
-        // ─── Login Form Card ───────────────────────────────────────────────────
         AnimatedVisibility(
             visible = isVisible,
             enter   = fadeIn(tween(800)) + slideInVertically(tween(800)) { 40 }
@@ -168,66 +165,86 @@ fun LoginScreen(
                 colors    = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
             ) {
                 Column(
-                    modifier = Modifier.padding(22.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                    modifier = Modifier.padding(20.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Text(
-                        text       = "Student Login",
-                        style      = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-
-                    // Student Name
-                    OutlinedTextField(
-                        value         = studentName,
-                        onValueChange = { studentName = it },
-                        label         = { Text("Student Full Name") },
-                        placeholder   = { Text("e.g. Rahul Sharma") },
-                        leadingIcon   = { Icon(Icons.Filled.Person, contentDescription = null) },
-                        singleLine    = true,
-                        modifier      = Modifier.fillMaxWidth()
-                    )
-
-                    // Roll Number
-                    OutlinedTextField(
-                        value         = rollNumber,
-                        onValueChange = { rollNumber = it },
-                        label         = { Text("Roll Number / Student ID") },
-                        placeholder   = { Text("e.g. CS21045") },
-                        leadingIcon   = { Icon(Icons.Filled.Badge, contentDescription = null) },
-                        singleLine    = true,
-                        modifier      = Modifier.fillMaxWidth()
-                    )
-
-                    // Hostel Name & Room Number Row
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        OutlinedTextField(
-                            value         = hostelName,
-                            onValueChange = { hostelName = it },
-                            label         = { Text("Hostel") },
-                            leadingIcon   = { Icon(Icons.Filled.Home, contentDescription = null) },
-                            singleLine    = true,
-                            modifier      = Modifier.weight(1.3f)
+                    TabRow(selectedTabIndex = authTab) {
+                        Tab(
+                            selected = authTab == 0,
+                            onClick  = { authTab = 0 },
+                            text     = { Text("Sign In", fontWeight = FontWeight.Bold) }
                         )
-                        OutlinedTextField(
-                            value         = roomNumber,
-                            onValueChange = { roomNumber = it },
-                            label         = { Text("Room No") },
-                            placeholder   = { Text("204") },
-                            leadingIcon   = { Icon(Icons.Filled.MeetingRoom, contentDescription = null) },
-                            singleLine    = true,
-                            modifier      = Modifier.weight(0.9f)
+                        Tab(
+                            selected = authTab == 1,
+                            onClick  = { authTab = 1 },
+                            text     = { Text("Create Account", fontWeight = FontWeight.Bold) }
                         )
                     }
 
-                    // Password
+                    Spacer(Modifier.height(4.dp))
+
+                    val isSignUp = authTab == 1
+
+                    if (isSignUp || !firebaseActive) {
+                        OutlinedTextField(
+                            value         = studentName,
+                            onValueChange = { studentName = it },
+                            label         = { Text("Student Full Name") },
+                            placeholder   = { Text("e.g. Rahul Sharma") },
+                            leadingIcon   = { Icon(Icons.Filled.Person, contentDescription = null) },
+                            singleLine    = true,
+                            modifier      = Modifier.fillMaxWidth()
+                        )
+
+                        OutlinedTextField(
+                            value         = rollNumber,
+                            onValueChange = { rollNumber = it },
+                            label         = { Text("Reg. No. / Student ID") },
+                            placeholder   = { Text("e.g. 12204567") },
+                            leadingIcon   = { Icon(Icons.Filled.Badge, contentDescription = null) },
+                            singleLine    = true,
+                            modifier      = Modifier.fillMaxWidth()
+                        )
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            OutlinedTextField(
+                                value         = hostelName,
+                                onValueChange = { hostelName = it },
+                                label         = { Text("Hostel") },
+                                leadingIcon   = { Icon(Icons.Filled.Home, contentDescription = null) },
+                                singleLine    = true,
+                                modifier      = Modifier.weight(1.3f)
+                            )
+                            OutlinedTextField(
+                                value         = roomNumber,
+                                onValueChange = { roomNumber = it },
+                                label         = { Text("Room No") },
+                                placeholder   = { Text("204") },
+                                leadingIcon   = { Icon(Icons.Filled.MeetingRoom, contentDescription = null) },
+                                singleLine    = true,
+                                modifier      = Modifier.weight(0.9f)
+                            )
+                        }
+                    }
+
+                    OutlinedTextField(
+                        value           = email,
+                        onValueChange   = { email = it },
+                        label           = { Text(if (firebaseActive) "Email Address" else "Email (Optional offline)") },
+                        placeholder     = { Text("e.g. rahul@lpu.in") },
+                        leadingIcon     = { Icon(Icons.Filled.Email, contentDescription = null) },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                        singleLine      = true,
+                        modifier        = Modifier.fillMaxWidth()
+                    )
+
                     OutlinedTextField(
                         value         = password,
                         onValueChange = { password = it },
-                        label         = { Text("Password") },
+                        label         = { Text(if (firebaseActive) "Password (min 6 chars)" else "Password") },
                         leadingIcon   = { Icon(Icons.Filled.Lock, contentDescription = null) },
                         visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
@@ -243,61 +260,45 @@ fun LoginScreen(
                         modifier   = Modifier.fillMaxWidth()
                     )
 
-                    Spacer(Modifier.height(6.dp))
+                    Spacer(Modifier.height(4.dp))
 
-                    // Primary Login Button
                     Button(
                         onClick = {
-                            val success = viewModel.login(
-                                name     = studentName,
-                                roll     = rollNumber,
-                                hostel   = hostelName,
-                                room     = roomNumber
+                            viewModel.authenticate(
+                                email      = email,
+                                password   = password,
+                                name       = studentName,
+                                roll       = rollNumber,
+                                hostel     = hostelName,
+                                room       = roomNumber,
+                                isSignUp   = isSignUp,
+                                onSuccess  = onLoginSuccess
                             )
-                            if (success) {
-                                onLoginSuccess()
-                            }
                         },
+                        enabled  = !isLoading,
                         modifier = Modifier.fillMaxWidth().height(52.dp),
                         shape    = MaterialTheme.shapes.large
                     ) {
-                        Text("Sign In to LaundrySlot", fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                    }
-
-                    Row(
-                        modifier          = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        HorizontalDivider(modifier = Modifier.weight(1f))
-                        Text(
-                            text     = " OR ",
-                            style    = MaterialTheme.typography.labelSmall,
-                            color    = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = 8.dp)
-                        )
-                        HorizontalDivider(modifier = Modifier.weight(1f))
-                    }
-
-                    // Quick Viva Demo Button
-                    OutlinedButton(
-                        onClick = {
-                            viewModel.quickDemoLogin()
-                            onLoginSuccess()
-                        },
-                        modifier = Modifier.fillMaxWidth().height(50.dp),
-                        shape    = MaterialTheme.shapes.large
-                    ) {
-                        Icon(Icons.Filled.Bolt, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                        Spacer(Modifier.width(8.dp))
-                        Text("⚡ 1-Tap Quick Viva Demo Login", fontWeight = FontWeight.Bold)
+                        if (isLoading) {
+                            CircularProgressIndicator(
+                                modifier    = Modifier.size(22.dp),
+                                color       = MaterialTheme.colorScheme.onPrimary,
+                                strokeWidth = 2.dp
+                            )
+                        } else {
+                            Text(
+                                text       = if (isSignUp) "Create Account & Continue" else "Sign In to LaundrySlot",
+                                fontWeight = FontWeight.Bold,
+                                fontSize   = 16.sp
+                            )
+                        }
                     }
                 }
             }
         }
 
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(20.dp))
 
-        // ─── Offline Account Security Note ─────────────────────────────────────
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape    = MaterialTheme.shapes.medium,
@@ -308,14 +309,18 @@ fun LoginScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(
-                    imageVector        = Icons.Filled.Lock,
+                    imageVector        = if (firebaseActive) Icons.Filled.CloudDone else Icons.Filled.CloudOff,
                     contentDescription = null,
                     tint               = MaterialTheme.colorScheme.primary,
                     modifier           = Modifier.size(20.dp)
                 )
                 Spacer(Modifier.width(10.dp))
                 Text(
-                    text  = "Offline Authentication — Student session & preferences saved locally via Room Database & ViewModel.",
+                    text  = if (firebaseActive) {
+                        "Firebase Auth + Cloud Firestore Storage active. Your account and bookings sync to the cloud."
+                    } else {
+                        "Running in Offline Room DB mode. Drop google-services.json into app/ to enable Firebase Auth & Cloud Storage."
+                    },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -325,4 +330,3 @@ fun LoginScreen(
         Spacer(Modifier.height(16.dp))
     }
 }
-

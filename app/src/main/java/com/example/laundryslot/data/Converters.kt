@@ -2,10 +2,6 @@ package com.example.laundryslot.data
 
 import androidx.room.TypeConverter
 
-/**
- * Unit IV: TypeConverters — Room can't store enums directly.
- * We convert them to/from String for storage.
- */
 class Converters {
 
     @TypeConverter

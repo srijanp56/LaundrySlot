@@ -42,11 +42,6 @@ import com.example.laundryslot.data.MachineStatus
 import com.example.laundryslot.ui.components.MachineStatusBadge
 import com.example.laundryslot.viewmodel.LaundryViewModel
 
-/**
- * Machines Screen
- * Unit I: LazyColumn, AlertDialog, custom composables
- * Unit II: collectAsState from StateFlow
- */
 @Composable
 fun MachineScreen(viewModel: LaundryViewModel, onNavigateToBooking: () -> Unit) {
     val machines         by viewModel.machines.collectAsState()
@@ -72,10 +67,9 @@ fun MachineScreen(viewModel: LaundryViewModel, onNavigateToBooking: () -> Unit) 
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        // Unit I: LazyColumn — efficient list that only renders visible items
         LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             itemsIndexed(machines, key = { _, m -> m.id }) { index, machine ->
-                // Unit I: Staggered entry animation
+
                 AnimatedVisibility(
                     visible = true,
                     enter   = fadeIn(tween(300 + index * 80)) + expandVertically(tween(300 + index * 80))
@@ -97,7 +91,6 @@ fun MachineScreen(viewModel: LaundryViewModel, onNavigateToBooking: () -> Unit) 
         }
     }
 
-    // Unit I: AlertDialog — shown when user taps a machine
     machineToView?.let { machine ->
         AlertDialog(
             onDismissRequest = { machineToView = null },
@@ -210,4 +203,3 @@ private fun InfoRow(label: String, value: String) {
         Text(text = value, style = MaterialTheme.typography.bodySmall)
     }
 }
-

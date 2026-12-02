@@ -11,10 +11,6 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/**
- * Unit VI: Jetpack Compose UI tests
- * Run with: ./gradlew connectedAndroidTest
- */
 @RunWith(AndroidJUnit4::class)
 class LaundrySlotUiTest {
 
@@ -29,9 +25,8 @@ class LaundrySlotUiTest {
             }
         }
 
-        // Check Login screen elements
         composeTestRule.onNodeWithText("P21 – LaundrySlot").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Student Login").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Sign In").assertIsDisplayed()
     }
 
     @Test
@@ -56,4 +51,3 @@ class LaundrySlotUiTest {
         composeTestRule.onNodeWithText("Upcoming Booking").assertIsDisplayed()
     }
 }
-

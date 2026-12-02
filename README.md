@@ -30,8 +30,7 @@ Developed for 7th Semester Android Development Practical Examination.
 ## 🚀 Key Features
 
 1. **Student Authentication & Login:**
-   - Student credential input: Name, Roll / Student ID, Hostel, Room number, and Password.
-   - **⚡ 1-Tap Quick Viva Demo Login:** Instant auto-fill and sign-in for seamless college examiner evaluations.
+   - Student credential input: Name, Reg. No. / Student ID, Hostel, Room number, and Password.
    - Offline session persistence across app restarts via `SavedStateHandle` and ViewModel.
    - Logout option on Profile Screen with confirmation dialog.
 

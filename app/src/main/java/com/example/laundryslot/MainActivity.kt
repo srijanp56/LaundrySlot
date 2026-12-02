@@ -55,11 +55,9 @@ fun LaundrySlotApp() {
     val navController     = rememberNavController()
     val snackbarHostState = remember { SnackbarHostState() }
 
-    // Single ViewModel shared across all screens — Unit III: state hoisting
     val viewModel: LaundryViewModel = viewModel(factory = LaundryViewModel.Factory)
     val isLoggedIn by viewModel.isLoggedIn.collectAsState()
 
-    // Determine current destination to hide bottom bar on Login screen
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
     val showBottomBar = currentRoute != Screen.Login.route
@@ -77,7 +75,7 @@ fun LaundrySlotApp() {
             startDestination = if (isLoggedIn) Screen.Home.route else Screen.Login.route,
             modifier         = Modifier.padding(innerPadding)
         ) {
-            // ─── Login Screen ──────────────────────────────────────────────────
+
             composable(Screen.Login.route) {
                 LoginScreen(
                     viewModel         = viewModel,
@@ -90,7 +88,6 @@ fun LaundrySlotApp() {
                 )
             }
 
-            // ─── Main Screens ──────────────────────────────────────────────────
             composable(Screen.Home.route) {
                 HomeScreen(viewModel = viewModel)
             }

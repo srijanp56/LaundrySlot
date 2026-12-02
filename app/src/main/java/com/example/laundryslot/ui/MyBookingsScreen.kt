@@ -58,11 +58,6 @@ import com.example.laundryslot.data.ServiceType
 import com.example.laundryslot.ui.components.BookingStatusBadge
 import com.example.laundryslot.viewmodel.LaundryViewModel
 
-/**
- * My Bookings Screen
- * Displays both self-service slot bookings and all-in-one wash & iron orders.
- * Shows payment status, price, garment count, and allows cancellation.
- */
 @Composable
 fun MyBookingsScreen(viewModel: LaundryViewModel) {
     val upcomingBookings by viewModel.upcomingBookings.collectAsState()
@@ -126,7 +121,6 @@ fun MyBookingsScreen(viewModel: LaundryViewModel) {
         }
     }
 
-    // Cancel Confirmation Dialog
     bookingToCancel?.let { booking ->
         AlertDialog(
             onDismissRequest = { bookingToCancel = null },
@@ -181,13 +175,13 @@ private fun DetailedBookingCard(
         )
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            // Header Row: Type & Status
+
             Row(
                 modifier          = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // Service Type Pill
+
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
                         imageVector = if (isFullService) Icons.Filled.Iron else Icons.Filled.LocalLaundryService,
@@ -221,7 +215,6 @@ private fun DetailedBookingCard(
 
             Spacer(Modifier.height(10.dp))
 
-            // Main Details
             Text(
                 text = if (isFullService) booking.packageType else booking.machineName,
                 style = MaterialTheme.typography.titleMedium,
@@ -253,13 +246,11 @@ private fun DetailedBookingCard(
 
             Spacer(Modifier.height(12.dp))
 
-            // Chips Row: Date & Time
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 InfoTag(icon = "📅", text = booking.date)
                 InfoTag(icon = "⏰", text = booking.timeSlot)
             }
 
-            // Payment Section
             HorizontalDivider(modifier = Modifier.padding(vertical = 10.dp))
 
             Row(
@@ -267,7 +258,7 @@ private fun DetailedBookingCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // Payment Method & Status
+
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
                         imageVector = if (booking.paymentMethod == PaymentMethod.UPI) Icons.Filled.QrCode else Icons.Filled.Payments,
@@ -288,7 +279,6 @@ private fun DetailedBookingCard(
                     )
                 }
 
-                // Price Tag
                 if (booking.totalAmount > 0) {
                     Text(
                         text = "₹${booking.totalAmount.toInt()}",

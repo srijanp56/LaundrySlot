@@ -24,7 +24,6 @@ sealed class Screen(
     data object Location   : Screen("location",    "Location",    Icons.Filled.LocationOn)
 }
 
-// Only screens that appear in the bottom navigation bar
 val bottomNavScreens = listOf(
     Screen.Home,
     Screen.Machines,
