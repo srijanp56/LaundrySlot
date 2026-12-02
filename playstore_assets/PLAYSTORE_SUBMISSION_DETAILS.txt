@@ -7,8 +7,10 @@ LAUNDRYSLOT - GOOGLE PLAY STORE SUBMISSION KIT (SEND TO YOUR FRIEND)
 [x] Package ID updated to `com.lpu.laundryslot` (Play Store compatible)
 [x] Updated `app/google-services.json` configured for `com.lpu.laundryslot`
 [x] Signed `app-release.aab` & `app-release.apk` generated
-[ ] Host `privacy_policy.html` (on GitHub Pages / Netlify / Google Sites)
-    and replace `YOUR_SUPPORT_EMAIL@gmail.com` with your real email.
+[x] Support email updated to `srijanp56@gmail.com` in `privacy_policy.html`
+[ ] Push latest `playstore_assets/` to GitHub (`main`) and enable GitHub Pages
+    (Repo Settings -> Pages -> Branch: main -> Save) so your URL goes live:
+    https://srijanp56.github.io/LaundrySlot/playstore_assets/privacy_policy.html
 [ ] Take 4-6 phone screenshots from your emulator/phone (Login, Home,
     Machines, Book/Wash+Iron, My Bookings, AI Chatbot).
 [ ] After friend uploads `.aab` to Play Console -> Setup -> App signing:
@@ -37,9 +39,9 @@ Key Features:
 
 Category: Productivity (or Tools)
 Tags: Laundry, Hostel, Slot Booking, Utilities
-Support Email: YOUR_SUPPORT_EMAIL@gmail.com
-Privacy Policy URL: https://YOUR_HOSTED_PRIVACY_POLICY_URL
-Account Deletion URL: https://YOUR_HOSTED_PRIVACY_POLICY_URL#delete-account
+Support Email: srijanp56@gmail.com
+Privacy Policy URL: https://srijanp56.github.io/LaundrySlot/playstore_assets/privacy_policy.html
+Account Deletion URL: https://srijanp56.github.io/LaundrySlot/playstore_assets/privacy_policy.html#delete-account
 
 
 3. GRAPHICS INCLUDED IN THIS FOLDER
