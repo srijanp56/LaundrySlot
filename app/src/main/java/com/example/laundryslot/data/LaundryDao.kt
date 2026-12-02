@@ -68,6 +68,9 @@ interface LaundryDao {
     @Query("UPDATE bookings SET status = 'CANCELLED' WHERE id = :bookingId")
     suspend fun cancelBooking(bookingId: Int)
 
+    @Query("DELETE FROM bookings")
+    suspend fun deleteAllBookings()
+
     @Query("UPDATE bookings SET status = 'COMPLETED' WHERE status = 'UPCOMING' AND date < :today")
     suspend fun markPastBookingsCompleted(today: String)
 

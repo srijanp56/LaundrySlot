@@ -250,6 +250,28 @@ class FirebaseManager(private val context: Context) {
         }
     }
 
+    suspend fun deleteAccount(): Result<Unit> {
+        if (!isConfigured()) return Result.success(Unit)
+        val user = FirebaseAuth.getInstance().currentUser ?: return Result.success(Unit)
+        return try {
+            val uid = user.uid
+            val db = FirebaseFirestore.getInstance()
+            val bookingDocs = db.collection("bookings")
+                .whereEqualTo("userId", uid)
+                .get()
+                .awaitTask()
+            bookingDocs.documents.forEach { doc ->
+                doc.reference.delete().awaitTask()
+            }
+            db.collection("users").document(uid).delete().awaitTask()
+            user.delete().awaitTask()
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Log.e(TAG, "Account deletion failed: ${e.message}")
+            Result.failure(e)
+        }
+    }
+
     private suspend fun <T> Task<T>.awaitTask(): T = suspendCancellableCoroutine { cont ->
         addOnSuccessListener { result ->
             if (cont.isActive) cont.resume(result)

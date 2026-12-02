@@ -550,6 +550,12 @@ fun BookingScreen(viewModel: LaundryViewModel, snackbarHostState: SnackbarHostSt
                     }
 
                     Text("UPI ID: lpu.bh1.laundry@okhdfcbank", style = MaterialTheme.typography.labelSmall, color = Color.Gray)
+                    Text(
+                        text = "Pay at hostel desk & confirm receipt below to log order.",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center
+                    )
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -582,7 +588,7 @@ fun BookingScreen(viewModel: LaundryViewModel, snackbarHostState: SnackbarHostSt
                         )
                     }
                 ) {
-                    Text("Simulate Payment Success")
+                    Text("Confirm Desk UPI Receipt")
                 }
             },
             dismissButton = {

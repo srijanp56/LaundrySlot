@@ -14,4 +14,10 @@
 .cxx
 local.properties
 /app/build
+*.jks
+*.keystore
+keystore.properties
+playstore_assets/KEYSTORE_CREDENTIALS.txt
+playstore_assets/*.aab
+playstore_assets/*.apk
 

@@ -1,0 +1,80 @@
+====================================================================
+LAUNDRYSLOT - GOOGLE PLAY STORE SUBMISSION KIT (SEND TO YOUR FRIEND)
+====================================================================
+
+1. PRE-UPLOAD CHECKLIST
+--------------------------------------------------------------------
+[x] Package ID updated to `com.lpu.laundryslot` (Play Store compatible)
+[x] Updated `app/google-services.json` configured for `com.lpu.laundryslot`
+[x] Signed `app-release.aab` & `app-release.apk` generated
+[ ] Host `privacy_policy.html` (on GitHub Pages / Netlify / Google Sites)
+    and replace `YOUR_SUPPORT_EMAIL@gmail.com` with your real email.
+[ ] Take 4-6 phone screenshots from your emulator/phone (Login, Home,
+    Machines, Book/Wash+Iron, My Bookings, AI Chatbot).
+[ ] After friend uploads `.aab` to Play Console -> Setup -> App signing:
+    copy the Play App Signing SHA-1 & SHA-256 keys from him and paste
+    them into Firebase Console -> Project Settings -> `com.lpu.laundryslot`.
+
+
+2. STORE LISTING TEXT (COPY-PASTE INTO PLAY CONSOLE)
+--------------------------------------------------------------------
+App Name (max 30 chars):
+LaundrySlot - Hostel Laundry
+
+Short Description (max 80 chars):
+Check hostel washing machines, book slots & schedule wash + iron easily.
+
+Full Description (max 4000 chars):
+LaundrySlot makes hostel laundry simple and queue-free for students.
+
+Key Features:
+- Live Machine Availability: Check which hostel washing machines are Available, Occupied, or Under Maintenance in real time.
+- Conflict-Free Slot Booking: Reserve 1-hour self-wash machine slots with automatic double-booking prevention.
+- Full-Service Wash & Steam Iron: Pick Wash & Steam Iron, Steam Iron Only, or Wash & Fold, set garment quantity, schedule pickup, and record desk payment receipts (UPI / Wallet / Cash on Delivery).
+- Booking History & Cancellation: Track upcoming and past bookings and cancel unused slots easily.
+- Built-in Laundry Assistant Chatbot: Ask about free machines, upcoming bookings, per-cloth pricing estimates, stain removal tips, and hostel laundry hours.
+- Offline-First + Cloud Sync: Works offline with Room Database and syncs your profile and bookings securely via Firebase Authentication and Cloud Firestore.
+
+Category: Productivity (or Tools)
+Tags: Laundry, Hostel, Slot Booking, Utilities
+Support Email: YOUR_SUPPORT_EMAIL@gmail.com
+Privacy Policy URL: https://YOUR_HOSTED_PRIVACY_POLICY_URL
+Account Deletion URL: https://YOUR_HOSTED_PRIVACY_POLICY_URL#delete-account
+
+
+3. GRAPHICS INCLUDED IN THIS FOLDER
+--------------------------------------------------------------------
+- app_icon_512x512.png       (512 x 512 px PNG - upload as App Icon)
+- feature_graphic_1024x500.png (1024 x 500 px PNG - upload as Feature Graphic)
+- privacy_policy.html        (Host online & paste URL in Play Console)
+
+
+4. PLAY CONSOLE FORMS CHEAT SHEET
+--------------------------------------------------------------------
+[App Access]
+- Select: "All or some functionality is restricted"
+- Provide 1 working student demo account created in your Firebase Auth:
+  Email:    (create & put your test email here)
+  Password: (put test password here)
+
+[Ads]
+- "No, my app does not contain ads"
+
+[Target Audience]
+- 13-15, 16-17, 18 and over (NOT directed at children under 13)
+
+[Data Safety]
+- Does your app collect or share user data? -> Yes
+- Is all collected user data encrypted in transit? -> Yes (HTTPS/TLS)
+- Do you provide a way for users to request data deletion? -> Yes
+  (In-app Profile -> Delete Account & Data + Deletion URL)
+- Data Types Collected:
+  * Personal info -> Name, Email address, User IDs (Reg No.)
+    (Collected, Not shared, Required for app functionality)
+  * App activity -> App interactions / Other user-generated content (bookings)
+    (Collected, Not shared, Required for app functionality)
+
+[Closed Testing Rule (New Personal Play Accounts)]
+- Upload `.aab` to Closed Testing track first.
+- Add at least 12 testers opted in for 14 consecutive days before
+  applying for Production access.

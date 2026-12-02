@@ -1,5 +1,5 @@
-# Add project specific ProGuard rules here.
-# You can control the set of applied configuration files using the
-# proguardFiles setting in build.gradle.
 -keep class com.example.laundryslot.data.** { *; }
-
+-keep class com.example.laundryslot.chatbot.** { *; }
+-keep class com.example.laundryslot.viewmodel.** { *; }
+-keepattributes Signature
+-keepattributes *Annotation*

@@ -378,6 +378,33 @@ class LaundryViewModel(
         }
     }
 
+    fun deleteAccount(onDeleted: () -> Unit) {
+        viewModelScope.launch {
+            _isLoading.update { true }
+            try {
+                val cloudResult = firebaseManager.deleteAccount()
+                cloudResult.onFailure { err ->
+                    _uiEvent.emit(
+                        UiEvent.ShowError(
+                            err.localizedMessage ?: "Please sign in again before deleting your account."
+                        )
+                    )
+                    return@launch
+                }
+                repository.deleteAllBookings()
+                clearBookingForm()
+                _studentEmail.update { "" }
+                _isLoggedIn.update { false }
+                savedStateHandle["isLoggedIn"] = false
+                savedStateHandle.remove<String>("studentEmail")
+                _uiEvent.emit(UiEvent.ShowMessage("Account and all bookings deleted."))
+                onDeleted()
+            } finally {
+                _isLoading.update { false }
+            }
+        }
+    }
+
     fun selectMachine(machineId: Int) {
         _selectedMachineId.update { machineId }
         savedStateHandle["selectedMachineId"] = machineId

@@ -26,6 +26,8 @@ class LaundryRepository(private val dao: LaundryDao) {
 
     suspend fun cancelBooking(bookingId: Int) = dao.cancelBooking(bookingId)
 
+    suspend fun deleteAllBookings() = dao.deleteAllBookings()
+
     suspend fun markPastBookingsCompleted(today: String) =
         dao.markPastBookingsCompleted(today)
 
