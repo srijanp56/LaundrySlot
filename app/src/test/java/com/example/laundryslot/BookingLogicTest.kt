@@ -139,4 +139,47 @@ class BookingLogicTest {
         assertEquals(120.0, booking.totalAmount, 0.001)
         assertEquals(com.example.laundryslot.data.PaymentStatus.PAID, booking.paymentStatus)
     }
+
+    @Test
+    fun `chatbot reports live available machines from context`() {
+        val ctx = com.example.laundryslot.chatbot.ChatbotContext(
+            studentName = "Rahul Sharma",
+            hostelName = "LPU BH-1",
+            roomNumber = "204",
+            machines = listOf(
+                com.example.laundryslot.data.Machine(1, "Machine 1", "Ground Floor", com.example.laundryslot.data.MachineStatus.AVAILABLE),
+                com.example.laundryslot.data.Machine(2, "Machine 2", "First Floor", com.example.laundryslot.data.MachineStatus.OCCUPIED)
+            ),
+            upcomingBookings = emptyList(),
+            pastBookingsCount = 0,
+            packages = listOf(
+                com.example.laundryslot.viewmodel.LaundryPackage("wash_iron", "Wash & Steam Iron", "Full", 15.0, "Next day")
+            ),
+            selfWashSlots = listOf("06:00 - 07:00"),
+            fullServiceSlots = listOf("Morning Pickup")
+        )
+        val reply = com.example.laundryslot.chatbot.LaundryChatbot.generateReply("Which machines are free?", ctx)
+        assertTrue(reply.text.contains("Available: 1"))
+        assertTrue(reply.text.contains("Machine 1"))
+        assertEquals(com.example.laundryslot.chatbot.ChatAction.OPEN_BOOKING, reply.action)
+    }
+
+    @Test
+    fun `chatbot calculates dynamic bill when clothes count is given`() {
+        val ctx = com.example.laundryslot.chatbot.ChatbotContext(
+            studentName = "Rahul Sharma",
+            hostelName = "LPU BH-1",
+            roomNumber = "204",
+            machines = emptyList(),
+            upcomingBookings = emptyList(),
+            pastBookingsCount = 0,
+            packages = listOf(
+                com.example.laundryslot.viewmodel.LaundryPackage("wash_iron", "Wash & Steam Iron", "Full", 15.0, "Next day")
+            ),
+            selfWashSlots = emptyList(),
+            fullServiceSlots = emptyList()
+        )
+        val reply = com.example.laundryslot.chatbot.LaundryChatbot.generateReply("Price for 10 clothes", ctx)
+        assertTrue(reply.text.contains("₹150"))
+    }
 }

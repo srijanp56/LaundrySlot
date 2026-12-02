@@ -10,6 +10,9 @@ import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.AP
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.CreationExtras
+import com.example.laundryslot.chatbot.ChatMessage
+import com.example.laundryslot.chatbot.ChatbotContext
+import com.example.laundryslot.chatbot.LaundryChatbot
 import com.example.laundryslot.data.Booking
 import com.example.laundryslot.data.BookingStatus
 import com.example.laundryslot.data.CloudUserProfile
@@ -193,6 +196,21 @@ class LaundryViewModel(
         savedStateHandle.get("roomNumber") ?: "204"
     )
     val roomNumber: StateFlow<String> = _roomNumber.asStateFlow()
+
+    private val chatTimeFormat = SimpleDateFormat("hh:mm a", Locale.getDefault())
+    private var nextChatId = 1L
+
+    private val _chatMessages = MutableStateFlow(
+        listOf(
+            ChatMessage(
+                id = 0L,
+                text = LaundryChatbot.welcomeMessage(_studentName.value),
+                isFromUser = false,
+                timestamp = chatTimeFormat.format(Date())
+            )
+        )
+    )
+    val chatMessages: StateFlow<List<ChatMessage>> = _chatMessages.asStateFlow()
 
     private fun applyProfileLocally(profile: CloudUserProfile) {
         if (profile.name.isNotBlank()) {
@@ -597,6 +615,70 @@ class LaundryViewModel(
         "Evening Pickup (17:00 - 19:00)",
         "Night Drop (20:00 - 21:30)"
     )
+
+    fun sendChatMessage(rawText: String) {
+        val trimmed = rawText.trim()
+        if (trimmed.isBlank()) return
+
+        val now = chatTimeFormat.format(Date())
+        val userMsg = ChatMessage(
+            id = nextChatId++,
+            text = trimmed,
+            isFromUser = true,
+            timestamp = now
+        )
+        _chatMessages.update { it + userMsg }
+
+        viewModelScope.launch {
+            val currentMachines = try {
+                repository.allMachines.first()
+            } catch (_: Exception) {
+                machines.value
+            }
+            val currentUpcoming = try {
+                repository.upcomingBookings.first()
+            } catch (_: Exception) {
+                upcomingBookings.value
+            }
+            val currentPastCount = try {
+                repository.pastBookings.first().size
+            } catch (_: Exception) {
+                pastBookings.value.size
+            }
+
+            val context = ChatbotContext(
+                studentName = _studentName.value,
+                hostelName = _hostelName.value,
+                roomNumber = _roomNumber.value,
+                machines = currentMachines,
+                upcomingBookings = currentUpcoming,
+                pastBookingsCount = currentPastCount,
+                packages = availablePackages,
+                selfWashSlots = getTimeSlots(),
+                fullServiceSlots = getFullServiceSlots()
+            )
+            val reply = LaundryChatbot.generateReply(trimmed, context)
+            val botMsg = ChatMessage(
+                id = nextChatId++,
+                text = reply.text,
+                isFromUser = false,
+                timestamp = chatTimeFormat.format(Date()),
+                action = reply.action
+            )
+            _chatMessages.update { it + botMsg }
+        }
+    }
+
+    fun clearChat() {
+        _chatMessages.value = listOf(
+            ChatMessage(
+                id = nextChatId++,
+                text = LaundryChatbot.welcomeMessage(_studentName.value),
+                isFromUser = false,
+                timestamp = chatTimeFormat.format(Date())
+            )
+        )
+    }
 
     companion object {
         val Factory: ViewModelProvider.Factory = object : ViewModelProvider.Factory {

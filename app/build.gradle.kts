@@ -64,10 +64,6 @@ dependencies {
 
     implementation(libs.kotlinx.coroutines.android)
 
-    implementation(libs.play.services.location)
-    implementation(libs.accompanist.permissions)
-    implementation(libs.osmdroid.android)
-
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.auth)
     implementation(libs.firebase.firestore)

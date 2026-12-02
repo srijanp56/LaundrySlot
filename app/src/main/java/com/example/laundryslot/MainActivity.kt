@@ -29,8 +29,8 @@ import androidx.navigation.compose.rememberNavController
 import com.example.laundryslot.navigation.Screen
 import com.example.laundryslot.navigation.bottomNavScreens
 import com.example.laundryslot.ui.BookingScreen
+import com.example.laundryslot.ui.ChatbotScreen
 import com.example.laundryslot.ui.HomeScreen
-import com.example.laundryslot.ui.LocationScreen
 import com.example.laundryslot.ui.LoginScreen
 import com.example.laundryslot.ui.MachineScreen
 import com.example.laundryslot.ui.MyBookingsScreen
@@ -118,8 +118,19 @@ fun LaundrySlotApp() {
                     }
                 )
             }
-            composable(Screen.Location.route) {
-                LocationScreen()
+            composable(Screen.Chatbot.route) {
+                ChatbotScreen(
+                    viewModel = viewModel,
+                    onNavigateToBooking = {
+                        navigateToTab(navController, Screen.Booking.route)
+                    },
+                    onNavigateToMachines = {
+                        navigateToTab(navController, Screen.Machines.route)
+                    },
+                    onNavigateToMyBookings = {
+                        navigateToTab(navController, Screen.MyBookings.route)
+                    }
+                )
             }
         }
     }
@@ -136,15 +147,7 @@ fun LaundryBottomNavBar(navController: androidx.navigation.NavController) {
 
             NavigationBarItem(
                 selected = isSelected,
-                onClick  = {
-                    navController.navigate(screen.route) {
-                        popUpTo(navController.graph.findStartDestination().id) {
-                            saveState = true
-                        }
-                        launchSingleTop = true
-                        restoreState    = true
-                    }
-                },
+                onClick  = { navigateToTab(navController, screen.route) },
                 icon  = {
                     Icon(imageVector = screen.icon, contentDescription = screen.label)
                 },
@@ -157,5 +160,15 @@ fun LaundryBottomNavBar(navController: androidx.navigation.NavController) {
                 }
             )
         }
+    }
+}
+
+private fun navigateToTab(navController: androidx.navigation.NavController, route: String) {
+    navController.navigate(route) {
+        popUpTo(navController.graph.findStartDestination().id) {
+            saveState = true
+        }
+        launchSingleTop = true
+        restoreState = true
     }
 }

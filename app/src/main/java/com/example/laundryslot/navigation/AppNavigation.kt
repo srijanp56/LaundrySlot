@@ -4,10 +4,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.LocalLaundryService
-import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Receipt
+import androidx.compose.material.icons.filled.SmartToy
 import androidx.compose.ui.graphics.vector.ImageVector
 
 sealed class Screen(
@@ -21,7 +21,7 @@ sealed class Screen(
     data object Booking    : Screen("booking",     "Book",        Icons.Filled.CalendarMonth)
     data object MyBookings : Screen("my_bookings", "My Bookings", Icons.Filled.Receipt)
     data object Profile    : Screen("profile",     "Profile",     Icons.Filled.Person)
-    data object Location   : Screen("location",    "Location",    Icons.Filled.LocationOn)
+    data object Chatbot    : Screen("chatbot",     "Chatbot",     Icons.Filled.SmartToy)
 }
 
 val bottomNavScreens = listOf(
@@ -30,5 +30,5 @@ val bottomNavScreens = listOf(
     Screen.Booking,
     Screen.MyBookings,
     Screen.Profile,
-    Screen.Location
+    Screen.Chatbot
 )
