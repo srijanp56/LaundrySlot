@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "978585070845",
+    "project_id": "laundryslot-5c88d",
+    "storage_bucket": "laundryslot-5c88d.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:978585070845:android:8f091bfc823e18abba2294",
+        "android_client_info": {
+          "package_name": "com.example.laundryslot"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB2n9F8CT2RpRAw_aF5I_2uZM-Md4G_LYE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
