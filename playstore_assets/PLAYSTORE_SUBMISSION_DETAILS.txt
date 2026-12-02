@@ -11,8 +11,7 @@ LAUNDRYSLOT - GOOGLE PLAY STORE SUBMISSION KIT (SEND TO YOUR FRIEND)
 [ ] Push latest `playstore_assets/` to GitHub (`main`) and enable GitHub Pages
     (Repo Settings -> Pages -> Branch: main -> Save) so your URL goes live:
     https://srijanp56.github.io/LaundrySlot/playstore_assets/privacy_policy.html
-[ ] Take 4-6 phone screenshots from your emulator/phone (Login, Home,
-    Machines, Book/Wash+Iron, My Bookings, AI Chatbot).
+[x] 7 phone screenshots added inside `screenshots/` folder.
 [ ] After friend uploads `.aab` to Play Console -> Setup -> App signing:
     copy the Play App Signing SHA-1 & SHA-256 keys from him and paste
     them into Firebase Console -> Project Settings -> `com.lpu.laundryslot`.
@@ -56,8 +55,8 @@ Account Deletion URL: https://srijanp56.github.io/LaundrySlot/playstore_assets/p
 [App Access]
 - Select: "All or some functionality is restricted"
 - Provide 1 working student demo account created in your Firebase Auth:
-  Email:    (create & put your test email here)
-  Password: (put test password here)
+  Email:    Demo19@gmail.com
+  Password: 123456
 
 [Ads]
 - "No, my app does not contain ads"
