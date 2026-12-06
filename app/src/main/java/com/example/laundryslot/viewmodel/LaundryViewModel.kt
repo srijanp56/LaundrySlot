@@ -10,8 +10,10 @@ import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.AP
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.CreationExtras
+import com.example.laundryslot.BuildConfig
 import com.example.laundryslot.chatbot.ChatMessage
 import com.example.laundryslot.chatbot.ChatbotContext
+import com.example.laundryslot.chatbot.GeminiChatService
 import com.example.laundryslot.chatbot.LaundryChatbot
 import com.example.laundryslot.data.Booking
 import com.example.laundryslot.data.BookingStatus
@@ -55,9 +57,16 @@ class LaundryViewModel(
 
     private val repository: LaundryRepository
     private val firebaseManager = FirebaseManager(application)
+    private val geminiChatService = GeminiChatService(
+        apiKey = BuildConfig.GEMINI_API_KEY,
+        primaryModel = BuildConfig.GEMINI_MODEL
+    )
 
     val isFirebaseConfigured: Boolean
         get() = firebaseManager.isConfigured()
+
+    val isGeminiEnabled: Boolean
+        get() = geminiChatService.isConfigured
 
     init {
         val dao = LaundryDatabase.getDatabase(application).laundryDao()
@@ -211,6 +220,9 @@ class LaundryViewModel(
         )
     )
     val chatMessages: StateFlow<List<ChatMessage>> = _chatMessages.asStateFlow()
+
+    private val _isChatLoading = MutableStateFlow(false)
+    val isChatLoading: StateFlow<Boolean> = _isChatLoading.asStateFlow()
 
     private fun applyProfileLocally(profile: CloudUserProfile) {
         if (profile.name.isNotBlank()) {
@@ -645,8 +657,9 @@ class LaundryViewModel(
 
     fun sendChatMessage(rawText: String) {
         val trimmed = rawText.trim()
-        if (trimmed.isBlank()) return
+        if (trimmed.isBlank() || _isChatLoading.value) return
 
+        val priorHistory = _chatMessages.value
         val now = chatTimeFormat.format(Date())
         val userMsg = ChatMessage(
             id = nextChatId++,
@@ -655,48 +668,54 @@ class LaundryViewModel(
             timestamp = now
         )
         _chatMessages.update { it + userMsg }
+        _isChatLoading.update { true }
 
         viewModelScope.launch {
-            val currentMachines = try {
-                repository.allMachines.first()
-            } catch (_: Exception) {
-                machines.value
-            }
-            val currentUpcoming = try {
-                repository.upcomingBookings.first()
-            } catch (_: Exception) {
-                upcomingBookings.value
-            }
-            val currentPastCount = try {
-                repository.pastBookings.first().size
-            } catch (_: Exception) {
-                pastBookings.value.size
-            }
+            try {
+                val currentMachines = try {
+                    repository.allMachines.first()
+                } catch (_: Exception) {
+                    machines.value
+                }
+                val currentUpcoming = try {
+                    repository.upcomingBookings.first()
+                } catch (_: Exception) {
+                    upcomingBookings.value
+                }
+                val currentPastCount = try {
+                    repository.pastBookings.first().size
+                } catch (_: Exception) {
+                    pastBookings.value.size
+                }
 
-            val context = ChatbotContext(
-                studentName = _studentName.value,
-                hostelName = _hostelName.value,
-                roomNumber = _roomNumber.value,
-                machines = currentMachines,
-                upcomingBookings = currentUpcoming,
-                pastBookingsCount = currentPastCount,
-                packages = availablePackages,
-                selfWashSlots = getTimeSlots(),
-                fullServiceSlots = getFullServiceSlots()
-            )
-            val reply = LaundryChatbot.generateReply(trimmed, context)
-            val botMsg = ChatMessage(
-                id = nextChatId++,
-                text = reply.text,
-                isFromUser = false,
-                timestamp = chatTimeFormat.format(Date()),
-                action = reply.action
-            )
-            _chatMessages.update { it + botMsg }
+                val context = ChatbotContext(
+                    studentName = _studentName.value,
+                    hostelName = _hostelName.value,
+                    roomNumber = _roomNumber.value,
+                    machines = currentMachines,
+                    upcomingBookings = currentUpcoming,
+                    pastBookingsCount = currentPastCount,
+                    packages = availablePackages,
+                    selfWashSlots = getTimeSlots(),
+                    fullServiceSlots = getFullServiceSlots()
+                )
+                val reply = geminiChatService.generateReply(trimmed, priorHistory, context)
+                val botMsg = ChatMessage(
+                    id = nextChatId++,
+                    text = reply.text,
+                    isFromUser = false,
+                    timestamp = chatTimeFormat.format(Date()),
+                    action = reply.action
+                )
+                _chatMessages.update { it + botMsg }
+            } finally {
+                _isChatLoading.update { false }
+            }
         }
     }
 
     fun clearChat() {
+        _isChatLoading.update { false }
         _chatMessages.value = listOf(
             ChatMessage(
                 id = nextChatId++,

@@ -1,8 +1,11 @@
 package com.example.laundryslot
 
 import com.example.laundryslot.chatbot.ChatAction
+import com.example.laundryslot.chatbot.ChatMessage
 import com.example.laundryslot.chatbot.ChatbotContext
+import com.example.laundryslot.chatbot.GeminiChatService
 import com.example.laundryslot.chatbot.LaundryChatbot
+import kotlinx.coroutines.runBlocking
 import com.example.laundryslot.data.Booking
 import com.example.laundryslot.data.BookingStatus
 import com.example.laundryslot.data.Machine
@@ -121,5 +124,72 @@ class LaundryChatbotTest {
 
         assertTrue(reply.text.contains("Available machines?"))
         assertEquals(ChatAction.NONE, reply.action)
+    }
+
+    @Test
+    fun `gemini service falls back to local chatbot when api key is blank`() = runBlocking {
+        val service = GeminiChatService(apiKey = "")
+        assertFalse(service.isConfigured)
+
+        val reply = service.generateReply("Available machines?", emptyList(), sampleContext())
+
+        assertTrue(reply.text.contains("Machine 1"))
+        assertEquals(ChatAction.OPEN_BOOKING, reply.action)
+    }
+
+    @Test
+    fun `gemini response parser extracts text strips markdown and parses action tag`() {
+        val service = GeminiChatService(apiKey = "test-key")
+        val mockJson = """
+            {
+              "candidates": [
+                {
+                  "content": {
+                    "parts": [
+                      {
+                        "text": "**Machine 1** is currently free on Ground Floor.\n[ACTION:OPEN_BOOKING]"
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+        """.trimIndent()
+
+        val reply = service.parseReply("free machine?", mockJson)
+
+        assertTrue(reply != null)
+        assertEquals("Machine 1 is currently free on Ground Floor.", reply!!.text)
+        assertEquals(ChatAction.OPEN_BOOKING, reply.action)
+    }
+
+    @Test
+    fun `gemini request builder includes system context and escaped conversation history`() {
+        val service = GeminiChatService(apiKey = "test-key")
+        val history = listOf(
+            ChatMessage(id = 0L, text = "Welcome", isFromUser = false, timestamp = "09:00 AM"),
+            ChatMessage(id = 1L, text = "Check \"Machine 1\"\nnow", isFromUser = true, timestamp = "09:01 AM")
+        )
+
+        val payload = service.buildRequestBody("How much for 5 clothes?", history, sampleContext())
+
+        assertTrue(payload.contains("Rahul Sharma"))
+        assertTrue(payload.contains("LPU BH-1"))
+        assertTrue(payload.contains("""Check \"Machine 1\"\nnow"""))
+        assertTrue(payload.contains("How much for 5 clothes?"))
+        assertFalse(payload.contains("Welcome"))
+    }
+
+    @Test
+    fun `gemini system prompt trains model on exact app rules payment modes and limits`() {
+        val service = GeminiChatService(apiKey = "test-key")
+
+        val prompt = service.buildSystemPrompt(sampleContext())
+
+        assertTrue(prompt.contains("1 to 50 clothes"))
+        assertTrue(prompt.contains("Hinglish"))
+        assertTrue(prompt.contains("lpu.bh1.laundry@okhdfcbank"))
+        assertTrue(prompt.contains("My Bookings Tab"))
+        assertTrue(prompt.contains("12:00-14:00 & 18:00-19:00"))
     }
 }

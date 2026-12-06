@@ -30,6 +30,7 @@ import androidx.compose.material.icons.filled.LocalLaundryService
 import androidx.compose.material.icons.filled.Receipt
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.SmartToy
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -66,17 +67,19 @@ fun ChatbotScreen(
     onNavigateToMyBookings: () -> Unit
 ) {
     val messages by viewModel.chatMessages.collectAsState()
+    val isChatLoading by viewModel.isChatLoading.collectAsState()
     var inputText by rememberSaveable { mutableStateOf("") }
     val listState = rememberLazyListState()
 
-    LaunchedEffect(messages.size) {
-        if (messages.isNotEmpty()) {
-            listState.animateScrollToItem(messages.lastIndex)
+    LaunchedEffect(messages.size, isChatLoading) {
+        val lastIndex = if (isChatLoading) messages.size else messages.lastIndex
+        if (lastIndex >= 0) {
+            listState.animateScrollToItem(lastIndex)
         }
     }
 
     val sendCurrentInput = {
-        if (inputText.isNotBlank()) {
+        if (inputText.isNotBlank() && !isChatLoading) {
             viewModel.sendChatMessage(inputText)
             inputText = ""
         }
@@ -122,7 +125,11 @@ fun ChatbotScreen(
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "Instant help with slots, machines & pricing",
+                        text = if (viewModel.isGeminiEnabled) {
+                            "Powered by Gemini AI • Live hostel help"
+                        } else {
+                            "Instant help with slots, machines & pricing"
+                        },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -161,6 +168,12 @@ fun ChatbotScreen(
                     }
                 )
             }
+
+            if (isChatLoading) {
+                item(key = "typing_indicator") {
+                    TypingIndicatorBubble()
+                }
+            }
         }
 
         LazyRow(
@@ -170,7 +183,8 @@ fun ChatbotScreen(
         ) {
             items(LaundryChatbot.suggestedPrompts) { prompt ->
                 SuggestionChip(
-                    onClick = { viewModel.sendChatMessage(prompt) },
+                    onClick = { if (!isChatLoading) viewModel.sendChatMessage(prompt) },
+                    enabled = !isChatLoading,
                     label = {
                         Text(
                             text = prompt,
@@ -207,7 +221,7 @@ fun ChatbotScreen(
 
                 IconButton(
                     onClick = sendCurrentInput,
-                    enabled = inputText.isNotBlank(),
+                    enabled = inputText.isNotBlank() && !isChatLoading,
                     colors = IconButtonDefaults.filledIconButtonColors(
                         containerColor = MaterialTheme.colorScheme.primary,
                         contentColor = MaterialTheme.colorScheme.onPrimary
@@ -237,20 +251,7 @@ private fun ChatBubble(
         verticalAlignment = Alignment.Bottom
     ) {
         if (!isUser) {
-            Box(
-                modifier = Modifier
-                    .size(30.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primaryContainer),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.SmartToy,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(18.dp)
-                )
-            }
+            BotAvatar()
             Spacer(modifier = Modifier.width(8.dp))
         }
 
@@ -312,6 +313,56 @@ private fun ChatBubble(
                     style = MaterialTheme.typography.labelSmall,
                     color = contentColor.copy(alpha = 0.7f),
                     modifier = Modifier.align(Alignment.End)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun BotAvatar() {
+    Box(
+        modifier = Modifier
+            .size(30.dp)
+            .clip(CircleShape)
+            .background(MaterialTheme.colorScheme.primaryContainer),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            imageVector = Icons.Filled.SmartToy,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(18.dp)
+        )
+    }
+}
+
+@Composable
+private fun TypingIndicatorBubble() {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.Start,
+        verticalAlignment = Alignment.Bottom
+    ) {
+        BotAvatar()
+        Spacer(modifier = Modifier.width(8.dp))
+        Surface(
+            shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp, bottomStart = 4.dp, bottomEnd = 16.dp),
+            color = MaterialTheme.colorScheme.surfaceVariant
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(14.dp),
+                    strokeWidth = 2.dp
+                )
+                Text(
+                    text = "Thinking...",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }

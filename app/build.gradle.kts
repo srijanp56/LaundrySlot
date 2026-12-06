@@ -7,6 +7,19 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
+val localProps = Properties().apply {
+    val propsFile = rootProject.file("local.properties")
+    if (propsFile.exists()) {
+        load(propsFile.inputStream())
+    }
+}
+val geminiApiKey = (localProps.getProperty("GEMINI_API_KEY")
+    ?: System.getenv("GEMINI_API_KEY")
+    ?: "").trim().replace("\"", "\\\"")
+val geminiModel = (localProps.getProperty("GEMINI_MODEL")
+    ?: System.getenv("GEMINI_MODEL")
+    ?: "gemini-3.5-flash-lite").trim().replace("\"", "\\\"")
+
 android {
     namespace = "com.example.laundryslot"
     compileSdk = 35
@@ -18,6 +31,8 @@ android {
         versionCode = 1
         versionName = "1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        buildConfigField("String", "GEMINI_API_KEY", "\"$geminiApiKey\"")
+        buildConfigField("String", "GEMINI_MODEL", "\"$geminiModel\"")
     }
 
     signingConfigs {
@@ -62,6 +77,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     lint {

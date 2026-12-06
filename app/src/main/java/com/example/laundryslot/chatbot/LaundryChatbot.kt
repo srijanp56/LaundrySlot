@@ -69,7 +69,7 @@ object LaundryChatbot {
             query.containsAny("my booking", "upcoming", "order status", "schedule", "reserved", "history", "next booking") ->
                 bookingsReply(context)
 
-            query.containsAny("machine", "available", "free", "occupied", "maintenance", "washer", "status") ->
+            query.containsAny("machine ", "available", "free", "occupied", "maintenance", "washer", "status") ->
                 machinesReply(context)
 
             query.containsAny("price", "cost", "rate", "package", "iron", "fold", "upi", "pay", "wallet", "fee", "charge", "cloth", "clothes", "kitna") ->
